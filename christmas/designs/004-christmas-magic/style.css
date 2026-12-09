@@ -59,10 +59,15 @@ h1 em { color: #ead3a8; font-weight: 400; letter-spacing: -.078em; display: inli
 .guide { position: absolute; bottom: 24px; left: 21px; right: 21px; text-align: center; pointer-events: none; }
 .guide .eyebrow { text-shadow: 0 1px 5px #06100d; }
 .instruction { margin: 5px 0 0; font-size: clamp(13px, 2.4vw, 18px); text-shadow: 0 1px 6px #06100d; }
-.gesture-key { color: #ded2b7; font-size: 11px; margin: 6px 0 0; }
+.ornament-guide { padding: 18px clamp(14px, 2.4vw, 34px) 20px; border-top: 1px solid var(--line); background: #0b1a15; }
+.ornament-guide h2 { margin: 0 0 12px; color: var(--gold); font-size: 15px; font-weight: 550; }
+.gesture-key { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 168px), 1fr)); gap: 14px 22px; margin: 0; }
+.gesture-key > div { border-top: 1px solid var(--line); padding-top: 7px; }
+.gesture-key dt { color: var(--ink); font-size: 13px; font-weight: 550; }
+.gesture-key dd { margin: 3px 0 0; color: #ded2b7; font-size: 12px; line-height: 1.65; }
 .pointer-actions { margin-top: 10px; }
 .pointer-actions button { pointer-events: auto; }
-.decorations { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+.decorations { display: flex; flex-wrap: wrap; gap: 8px; }
 .decorations button { padding: 5px 10px; border: 1px solid #c8ad7670; color: var(--ink); background: #0b1d16f2; }
 .decorations button:hover { border-color: var(--gold); }
 .notice { position: absolute; left: 6.2%; bottom: 9px; color: #f2d7a5; background: #101c14; max-width: min(88%, 520px); padding: 8px 12px; }

@@ -1,6 +1,6 @@
 const ui = Object.fromEntries([
   'art', 'camera', 'pointer', 'video', 'camera-view', 'hand-count', 'guide', 'chapter', 'instruction',
-  'gesture-key', 'pointer-actions', 'advance', 'decorations', 'live-actions', 'reset', 'leave', 'notice', 'chapters',
+  'ornament-guide', 'gesture-key', 'pointer-actions', 'advance', 'decorations', 'live-actions', 'reset', 'leave', 'notice', 'chapters',
 ].map((id) => [id, document.getElementById(id)]));
 const stage = ui.art.closest('.stage');
 const artwork = createArtwork(ui.art);
@@ -28,7 +28,7 @@ function freshState(phase) {
   return {
     phase,
     trail: { points: [], distanceSinceRing: 0, newStroke: true },
-    travel: 0, weave: [], formedAt: Infinity, litAt: Infinity,
+    travel: 0, formedAt: Infinity, litAt: Infinity,
     ornaments: [], snowShowers: [], glowAt: -Infinity,
   };
 }
@@ -52,6 +52,7 @@ function refreshGuide() {
   const phase = state.phase;
   const gallery = phase === 'gallery';
   const mouse = mode === 'pointer';
+  const lit = phase === 'lit';
   const chapter = { waiting: 1, painting: 2, forming: 3, formed: 4, lit: 4 }[phase];
   stage.dataset.phase = phase;
   stage.dataset.mode = mode;
@@ -59,12 +60,12 @@ function refreshGuide() {
   ui['live-actions'].hidden = gallery;
   ui['camera-view'].hidden = mode !== 'camera';
   ui['pointer-actions'].hidden = !mouse;
-  ui.decorations.hidden = phase !== 'lit';
+  ui['ornament-guide'].hidden = !lit;
+  ui.decorations.hidden = !mouse || !lit;
   ui.advance.hidden = phase !== 'painting' && phase !== 'formed';
   ui.advance.disabled = phase === 'painting' && !canGrow();
   setText(ui.advance, phase === 'formed' ? '点亮树顶' : '让树生长');
-  ui['gesture-key'].hidden = mouse || phase !== 'lit';
-  setText(ui['gesture-key'], '画圈飘雪 · 捏合挂铃铛 · 双手比心挂蝴蝶结 · 比耶放礼物 · 张掌洒星光');
+  ui['gesture-key'].hidden = mouse || !lit;
   for (const [index, item] of [...ui.chapters.children].entries()) {
     if (index + 1 === chapter) item.setAttribute('aria-current', 'step');
     else item.removeAttribute('aria-current');
@@ -75,10 +76,10 @@ function refreshGuide() {
   const line = {
     waiting: mouse ? '在画面上移动鼠标，或用手指滑动' : '把右手伸到镜头前，唤出食指的光',
     painting: mouse ? (canGrow() ? '光已经够了，可以继续绘制，或让它长成树' : '移动指尖，让金色星光绕圈')
-      : (canGrow() ? '双手张掌，停留约半秒，收笔成树' : rightTracked ? '移动右手食指，画出一串金色光环' : '把右手放回镜头里，继续绘光'),
-    forming: mouse ? '光轨正在汇成圣诞树' : '放松双手，光轨正在汇成圣诞树',
-    formed: mouse ? '点亮树顶，看看金光怎样落下来' : '再次双手张掌，停留约半秒，点亮树顶',
-    lit: mouse ? '给你的圣诞树添上一件装饰' : '圣诞树已点亮，试试用手势装饰它',
+      : (canGrow() ? '两手左右分开并张掌，保持约半秒' : rightTracked ? '移动右手食指，画出一串金色光环' : '把右手放回镜头里，继续绘光'),
+    forming: mouse ? '星光正在收拢，沿着螺旋生长' : '放松双手，看星光收拢成树',
+    formed: mouse ? '点亮树顶，看看金光怎样落下来' : '松开后再次张开双手，左右分开，保持约半秒',
+    lit: mouse ? '在下方选择装饰' : '在下方查看每种装饰的手势',
   }[phase];
   setText(ui.chapter, label);
   if (now() >= messageUntil) setText(ui.instruction, line);
@@ -154,12 +155,6 @@ function sampleTip(at) {
 
 function grow(at) {
   if (state.phase !== 'painting' || !canGrow()) return;
-  state.weave = state.trail.points.flatMap((ring) => Array.from({ length: 6 }, (_, i) => ({
-    ...ring,
-    angle: ring.angle + i * TWO_PI / 6,
-    turn: Math.sin(ring.x * 13 + ring.y * 8 + i),
-    bright: i === 0 || (i === 3 && ring.energy > 0.48),
-  })));
   state.formedAt = at;
   changePhase('forming');
 }

@@ -5,10 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#081411">
   <title>Christmas Magic · 指尖唤醒圣诞</title>
-  <link rel="stylesheet" href="style.css">
-  <script defer src="art.js"></script>
+  <link rel="stylesheet" href="style.css?v=6180f3170042">
+  <script defer src="art.js?v=50bc098f0594"></script>
   <script defer src="hand-input.js"></script>
-  <script defer src="experience.js"></script>
+  <script defer src="experience.js?v=6a8be7070589"></script>
 </head>
 <body>
   <main class="exhibit">
@@ -40,20 +40,29 @@
       <div class="guide" id="guide" hidden>
         <p class="eyebrow" id="chapter"></p>
         <p class="instruction" id="instruction" role="status"></p>
-        <p class="gesture-key" id="gesture-key" hidden></p>
         <div class="pointer-actions" id="pointer-actions" hidden>
           <button id="advance" type="button" class="primary">让树生长</button>
-          <div class="decorations" id="decorations" hidden>
-            <button type="button" data-decoration="snow">雪花</button>
-            <button type="button" data-decoration="bell">铃铛</button>
-            <button type="button" data-decoration="bow">蝴蝶结</button>
-            <button type="button" data-decoration="gift">礼物盒</button>
-            <button type="button" data-decoration="glow">星光</button>
-          </div>
         </div>
       </div>
       <p id="notice" class="notice" role="status" hidden></p>
       <div class="art-caption" aria-hidden="true"><span></span> THE GOLDEN FIR</div>
+    </section>
+    <section class="ornament-guide" id="ornament-guide" aria-labelledby="ornament-title" hidden>
+      <h2 id="ornament-title">装饰圣诞树</h2>
+      <dl class="gesture-key" id="gesture-key" hidden>
+        <div><dt>飘雪</dt><dd>用一只手的食指在镜头前画一个完整的大圆，约 1 秒。</dd></div>
+        <div><dt>铃铛</dt><dd>让一只手的拇指尖和食指尖捏在一起，保持约 0.3 秒。</dd></div>
+        <div><dt>蝴蝶结</dt><dd>双手比心，食指尖相碰、拇指尖相碰，其他手指自然伸开。也可把两手掌心靠拢。保持约 0.35 秒。</dd></div>
+        <div><dt>礼物盒</dt><dd>单手伸出食指和中指比耶，其余手指收起，保持约 0.4 秒。</dd></div>
+        <div><dt>洒星光</dt><dd>先放下双手，再把两只手掌朝向镜头张开，左右分开，保持约 0.75 秒。</dd></div>
+      </dl>
+      <div class="decorations" id="decorations" hidden aria-label="点击添加装饰">
+        <button type="button" data-decoration="snow">飘雪</button>
+        <button type="button" data-decoration="bell">挂铃铛</button>
+        <button type="button" data-decoration="bow">挂蝴蝶结</button>
+        <button type="button" data-decoration="gift">放礼物盒</button>
+        <button type="button" data-decoration="glow">洒星光</button>
+      </div>
     </section>
     <footer class="progress" aria-label="体验进度">
       <ol id="chapters">
