@@ -119,7 +119,7 @@
   .rgb-channel input[type="number"]::-webkit-inner-spin-button,
   .rgb-channel input[type="number"]::-webkit-outer-spin-button { appearance: none; margin: 0; }
   .rgb-channel input[type="range"] { grid-column: 1 / -1; width: 100%; margin: 0; cursor: pointer; accent-color: var(--channel); }
-  .current-color { display: inline-flex; align-items: center; font-size: .83rem; gap: .32rem; white-space: nowrap; }
+  .current-color { display: inline-flex; align-items: center; gap: .32rem; white-space: nowrap; }
   .current-color::before {
     content: ""; display: inline-block; width: .86rem; height: .86rem; border-radius: 50%;
     background: var(--current-color, #2553bc); border: 1px solid #493a3e70; box-shadow: inset 1px 1px 2px #ffffff60;
@@ -128,26 +128,29 @@
   .mixing {
     width: min(100%, 34rem); margin: 1.15rem 0 0 auto; padding: .75rem .85rem .57rem;
     border: 2px solid #2b1a13; border-radius: .8rem .65rem .8rem .4rem; box-shadow: .18rem .32rem .65rem #40261838;
-    background: var(--grain), repeating-linear-gradient(1deg,#8c4f150b 0 1px,transparent 2px 8px), linear-gradient(115deg,#eed6b5,#f6e5ca 57%,#ead1ac);
+    color: #fff0d9;
+    background: var(--grain), repeating-linear-gradient(1deg,#e9b0700e 0 1px,transparent 2px 8px), linear-gradient(115deg,#332017,#4a2e20 57%,#2b1a14);
   }
   .mix-heading { display: flex; align-items: baseline; justify-content: space-between; gap: .55rem; margin-bottom: .48rem; }
   .mix-heading h2 { font: 750 1rem/1.25 var(--body); }
   .mix-heading .tool { padding: .15rem .35rem; }
+  .mix-heading .tool:hover:enabled { background: #58382a; border-color: #a6734d; }
+  .mix-heading .tool:focus-visible { outline-color: #ffbd80; }
   .mix-surface {
     position: relative; border: 1px solid #3b2419; border-radius: .56rem .42rem .51rem .35rem;
-    height: clamp(5.8rem, 10vw, 8.2rem); overflow: hidden; background: #fff9ea61;
-    box-shadow: inset 0 .2rem .39rem #75543729;
+    height: clamp(5.8rem, 10vw, 8.2rem); overflow: hidden; background: #493123;
+    box-shadow: inset 0 .2rem .55rem #170d0a85;
   }
-  .mix-surface:focus-within { outline: 2px dashed #4b70bc; outline-offset: -4px; }
+  .mix-surface:focus-within { outline: 2px dashed #ffbd80; outline-offset: -4px; }
   #mix-canvas { display: block; width: 100%; height: 100%; touch-action: none; cursor: crosshair; }
-  .mixing[data-mode="blend"] #mix-canvas { cursor: grab; }
-  .mixing[data-mode="blend"] #mix-canvas:active { cursor: grabbing; }
   .mix-hint {
     position: absolute; inset: 0; display: grid; place-items: center; padding: .45rem;
-    pointer-events: none; text-align: center; color: #665237; font-size: .87rem;
+    pointer-events: none; text-align: center; color: #f1d2af; font-size: .87rem;
   }
-  .drawing[data-mode="blend"] #artwork { cursor: grab; }
-  .drawing[data-mode="blend"] #artwork:active { cursor: grabbing; }
+  @media (hover: hover) {
+    .drawing:not([data-mode="paint"]) #artwork,
+    .mixing:not([data-mode="paint"]) #mix-canvas { cursor: none; }
+  }
   .surface-cursor {
     position: absolute; border: 1px solid var(--blue); box-shadow: 0 0 0 1px #fffbef;
     border-radius: 50%; width: .8rem; height: .8rem; transform: translate(-50%, -50%); pointer-events: none;
@@ -178,14 +181,27 @@
     clip-path: polygon(0 70%,9% 30%,22% 19%,53% 16%,88% 0,100% 24%,93% 37%,100% 63%,83% 70%,90% 78%,68% 75%,53% 92%,16% 100%,4% 92%);
   }
   .canvas-tools { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .4rem .6rem; margin-top: 1.4rem; }
-  .current-color output { font-size: .77rem; font-variant-numeric: tabular-nums; }
-  .surface-cursor[data-mix-tip] { background: var(--tip-color, transparent); }
+  #current-rgb, .brush-size output { font-size: .77rem; font-variant-numeric: tabular-nums; }
+  .brush-size {
+    display: inline-flex; align-items: center; gap: .4rem; min-height: 2rem; max-width: 100%;
+    padding: 0 .15rem; font-size: .85rem; white-space: nowrap;
+  }
+  .brush-size input { width: clamp(4.5rem, 10vw, 8.5rem); margin: 0; accent-color: var(--orange); cursor: pointer; }
+  .brush-size output { min-width: 4ch; text-align: right; }
+  .surface-cursor[data-tip-tool] {
+    width: var(--tip-size, 14px); height: var(--tip-size, 14px); border: 2px solid #ff8a33;
+    border-radius: .38rem; background: color-mix(in srgb, var(--tip-color, transparent) 30%, transparent);
+    box-shadow: 0 0 0 1px #512712ba;
+  }
   .tool-group { display: flex; flex-wrap: wrap; gap: .32rem; }
   .tool {
     border: 1px solid transparent; border-radius: .25rem; padding: .29rem .63rem; background: transparent; font-size: .88rem;
   }
-  .tool[aria-pressed="true"] { background: #e6eaf8; border-color: #8fa6dd; color: #243e83; font-weight: 750; }
   .tool:hover:enabled { background: #fffaf0; border-color: #c5af8f; }
+  .tool[aria-pressed="true"] {
+    background: #ffead4; border-color: #bd4b1a; border-radius: .5rem;
+    box-shadow: inset 0 0 0 1px #bd4b1a; color: #793212; font-weight: 750;
+  }
   .announced { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); overflow: hidden; }
 
   #opening { position: fixed; z-index: 10; inset: 0; width: 100%; height: 100%; pointer-events: none; }
@@ -379,8 +395,13 @@
             <button class="tool" type="button" data-pigment-tool="blend" aria-pressed="false">混色刷</button>
             <button class="tool" type="button" data-pigment-tool="erase" aria-pressed="false">橡皮擦</button>
           </div>
+          <div class="brush-size">
+            <label for="brush-size">笔刷大小</label>
+            <input id="brush-size" type="range" min="4" max="64" step="1" value="24" aria-valuetext="24 像素">
+            <output id="brush-size-value" for="brush-size">24 px</output>
+          </div>
           <div class="tool-group" role="group" aria-label="画布操作">
-            <span class="current-color" id="current-color" title="画布用色 #2553BC">当前色 <output id="current-rgb">RGB 37, 83, 188</output></span>
+            <button class="tool current-color" id="current-color" type="button" title="用当前颜色绘画">当前色 <span id="current-rgb">RGB 37, 83, 188</span></button>
             <button class="tool" id="undo" type="button" disabled>撤销</button>
             <button class="tool" id="clear" type="button" disabled>清空画布</button>
           </div>
@@ -442,6 +463,9 @@
   const rgbNumbers = [...document.querySelectorAll('[data-rgb-number]')];
   const currentColor = document.getElementById('current-color');
   const currentRGB = document.getElementById('current-rgb');
+  const sizeControl = document.getElementById('brush-size');
+  const sizeReadout = document.getElementById('brush-size-value');
+  const defaultBrushSize = Number(sizeControl.defaultValue);
   const keyDirections = { ArrowRight: [1, 0], ArrowLeft: [-1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
   const originalColors = new Map(paintCans.map((can) => [can, { color: can.dataset.color, label: can.querySelector('.paint-label').textContent }]));
   const strokes = [];
@@ -451,6 +475,7 @@
   let color = selectedCan.dataset.color;
   let artSmudge = null;
   let pigmentTool = 'paint';
+  let brushSize = defaultBrushSize;
   let keyPoint = null;
   let keyHeading = [1, 0];
   let width = 1;
@@ -480,7 +505,7 @@
   function setPaintColor(nextColor) {
     color = nextColor;
     currentColor.style.setProperty('--current-color', color);
-    currentColor.title = '画布用色 ' + color.toUpperCase();
+    currentColor.title = '用当前颜色绘画 ' + color.toUpperCase();
     currentRGB.textContent = 'RGB ' + colorChannels(color).join(', ');
   }
 
@@ -523,6 +548,17 @@
     number.addEventListener('change', () => { number.value = range.value; });
   });
 
+  sizeControl.addEventListener('input', () => {
+    brushSize = Number(sizeControl.value);
+    sizeReadout.textContent = brushSize + ' px';
+    sizeControl.setAttribute('aria-valuetext', brushSize + ' 像素');
+  });
+
+  currentColor.addEventListener('click', () => {
+    setPigmentTool('paint');
+    status.textContent = '已切换到画笔，可使用当前颜色作画';
+  });
+
   function seeded(seed) {
     let state = seed | 0;
     return () => {
@@ -538,7 +574,7 @@
     ctx.fillStyle = stroke.color;
     ctx.globalAlpha = .76;
     ctx.beginPath();
-        ctx.ellipse(0, 0, size * .63, size * (.31 + random() * .08), 0, 0, Math.PI * 2);
+    ctx.ellipse(0, 0, size * .63, size * (.31 + random() * .08), 0, 0, Math.PI * 2);
     ctx.fill();
 
     for (let i = 0; i < 13; i++) {
@@ -557,7 +593,7 @@
     const dx = (to.x - from.x) * width;
     const dy = (to.y - from.y) * height;
     const distance = Math.hypot(dx, dy);
-    const size = 19 * (width < 360 ? .81 : 1);
+    const size = stroke.size / 1.26;
     const steps = Math.max(1, Math.ceil(distance / (size * .29)));
     const angle = distance > .1 ? Math.atan2(dy, dx) : -.36;
     const random = seeded(stroke.seed + index);
@@ -584,19 +620,19 @@
     return { x: point.x * (art.width - 1), y: point.y * (art.height - 1) };
   }
 
-  function artBlendRadius() {
-    return (width < 360 ? 18 : 24) * (art.width / width);
+  function artToolRadius(tool, size) {
+    return size * (tool === 'erase' ? .69 : 1) * art.width / width;
   }
 
   function renderArtSegment(stroke, index, smudge) {
     if (stroke.tool === 'blend') {
       if (index === 0) return false;
-      return blendAlong(artContext, artPixel(stroke.points[index - 1]), artPixel(stroke.points[index]), artBlendRadius(), smudge);
+      return blendAlong(artContext, artPixel(stroke.points[index - 1]), artPixel(stroke.points[index]), artToolRadius('blend', stroke.size), smudge);
     }
     if (stroke.tool === 'erase') {
       const to = artPixel(stroke.points[index]);
       const from = index === 0 ? to : artPixel(stroke.points[index - 1]);
-      eraseAlong(artContext, from, to, artBlendRadius() * .69);
+      eraseAlong(artContext, from, to, artToolRadius('erase', stroke.size));
       return true;
     }
     paintSegment(stroke, index);
@@ -639,7 +675,7 @@
 
   function beginStroke(point) {
     if (pigmentTool === 'erase' && strokes.length === 0) return;
-    activeStroke = { color, tool: pigmentTool, seed: Math.floor(Math.random() * 1000000000), points: [point] };
+    activeStroke = { color, tool: pigmentTool, size: brushSize, seed: Math.floor(Math.random() * 1000000000), points: [point] };
     artSmudge = pigmentTool === 'blend' ? startSmudge(artContext, artPixel(point)) : null;
     if (renderArtSegment(activeStroke, 0)) recordArtStroke(activeStroke);
   }
@@ -650,16 +686,18 @@
     const point = pointFrom(event);
     if (pigmentTool === 'sample') {
       pickFromArt(point);
+      showToolTip(artCursor, artContext, artPixel(point), pigmentTool, brushSize);
       return;
     }
     art.setPointerCapture(event.pointerId);
     activePointer = event.pointerId;
     beginStroke(point);
+    showToolTip(artCursor, artContext, artPixel(point), pigmentTool, brushSize);
   });
 
   art.addEventListener('pointermove', (event) => {
     if (event.pointerId !== activePointer || !activeStroke) {
-      if (pigmentTool === 'blend') showMixTip(artCursor, artContext, artPixel(pointFrom(event)));
+      showToolTip(artCursor, artContext, artPixel(pointFrom(event)), pigmentTool, brushSize);
       return;
     }
     const points = event.getCoalescedEvents?.();
@@ -671,7 +709,7 @@
       activeStroke.points.push(point);
       if (renderArtSegment(activeStroke, activeStroke.points.length - 1, artSmudge)) recordArtStroke(activeStroke);
     }
-    if (activeStroke.tool === 'blend') showMixTip(artCursor, artContext, artPixel(pointFrom(event)));
+    showToolTip(artCursor, artContext, artPixel(pointFrom(event)), activeStroke.tool, activeStroke.size);
   });
 
   function endStroke(event) {
@@ -681,6 +719,7 @@
     artSmudge = null;
   }
 
+  art.addEventListener('pointerenter', (event) => showToolTip(artCursor, artContext, artPixel(pointFrom(event)), pigmentTool, brushSize));
   for (const name of ['pointerup', 'pointercancel', 'lostpointercapture']) art.addEventListener(name, endStroke);
 
   art.addEventListener('keydown', (event) => {
@@ -696,7 +735,7 @@
           x: clamp(keyPoint.x - keyHeading[0] * 8 / width),
           y: clamp(keyPoint.y - keyHeading[1] * 8 / height),
         };
-        const stroke = { tool: 'blend', points: [from, { ...keyPoint }] };
+        const stroke = { tool: 'blend', size: brushSize, points: [from, { ...keyPoint }] };
         if (renderArtSegment(stroke, 1, startSmudge(artContext, artPixel(from)))) recordArtStroke(stroke);
       } else {
         beginStroke({ ...keyPoint });
@@ -707,7 +746,11 @@
       keyPoint.x = clamp(keyPoint.x + direction[0] * 10 / width);
       keyPoint.y = clamp(keyPoint.y + direction[1] * 10 / height);
     }
-    delete artCursor.dataset.mixTip;
+    if (pigmentTool !== 'paint') {
+      showToolTip(artCursor, artContext, artPixel(keyPoint), pigmentTool, brushSize);
+      return;
+    }
+    delete artCursor.dataset.tipTool;
     artCursor.style.left = keyPoint.x * 100 + '%';
     artCursor.style.top = keyPoint.y * 100 + '%';
     artCursor.hidden = false;
@@ -747,7 +790,7 @@
   const mixHint = document.getElementById('mix-hint');
   const mixCursor = document.getElementById('mix-cursor');
   const pigmentTools = [...document.querySelectorAll('[data-pigment-tool]')];
-  const mixRadius = 32;
+  const paletteBaseRadii = { paint: 30, blend: 32, erase: 17 };
   let palettePointer = null;
   let previousMixPoint = null;
   let mixKeyPoint = null;
@@ -770,13 +813,17 @@
     });
   }
 
-  function addPigment(x, y) {
-    const gradient = mixContext.createRadialGradient(x, y, 0, x, y, 30);
+  function paletteToolRadius(tool, size) {
+    return paletteBaseRadii[tool] * size / defaultBrushSize;
+  }
+
+  function addPigment(x, y, radius) {
+    const gradient = mixContext.createRadialGradient(x, y, 0, x, y, radius);
     gradient.addColorStop(0, color);
     gradient.addColorStop(.63, color + 'ed');
     gradient.addColorStop(1, color + '00');
     mixContext.fillStyle = gradient;
-    mixContext.fillRect(x - 30, y - 30, 60, 60);
+    mixContext.fillRect(x - radius, y - radius, radius * 2, radius * 2);
     mixHint.hidden = true;
     mixClear.disabled = false;
   }
@@ -903,12 +950,21 @@
     return readPigment(context.getImageData(column, row, 1, 1), 0, 0);
   }
 
-  function showMixTip(cursor, context, pixel) {
-    const pigment = samplePixel(context, pixel.x, pixel.y);
+  function showToolTip(cursor, context, pixel, tool, size) {
+    if (tool === 'paint') {
+      cursor.hidden = true;
+      return;
+    }
+    const canvas = context.canvas;
+    const pigment = tool === 'erase' ? null : samplePixel(context, pixel.x, pixel.y);
+    const onArt = context === artContext;
+    const radius = tool === 'sample' ? 0 : onArt ? artToolRadius(tool, size) : paletteToolRadius(tool, size);
+    const displayWidth = onArt ? width : mixCanvas.clientWidth;
+    cursor.style.setProperty('--tip-size', Math.max(14, radius * 2 * displayWidth / canvas.width) + 'px');
     cursor.style.setProperty('--tip-color', pigment ? hexColor(pigment.channels) : 'transparent');
-    cursor.style.left = pixel.x / (context.canvas.width - 1) * 100 + '%';
-    cursor.style.top = pixel.y / (context.canvas.height - 1) * 100 + '%';
-    cursor.dataset.mixTip = '';
+    cursor.style.left = pixel.x / Math.max(1, canvas.width - 1) * 100 + '%';
+    cursor.style.top = pixel.y / Math.max(1, canvas.height - 1) * 100 + '%';
+    cursor.dataset.tipTool = tool;
     cursor.hidden = false;
   }
 
@@ -919,8 +975,7 @@
       return;
     }
     setPaintColor(hexColor(pigment.channels));
-    setPigmentTool('paint');
-    status.textContent = '已取色，可以继续作画';
+    status.textContent = '已取色，点当前色可用它作画';
   }
 
   function mixPointFrom(event) {
@@ -937,39 +992,48 @@
     const point = mixPointFrom(event);
     if (pigmentTool === 'sample') {
       pickPigment(mixContext, point.x, point.y);
+      showToolTip(mixCursor, mixContext, point, pigmentTool, brushSize);
       return;
     }
-    if (pigmentTool === 'paint') addPigment(point.x, point.y);
-    if (pigmentTool === 'erase') eraseAlong(mixContext, point, point, 17);
+    const radius = paletteToolRadius(pigmentTool, brushSize);
+    if (pigmentTool === 'paint') addPigment(point.x, point.y, radius);
+    if (pigmentTool === 'erase') eraseAlong(mixContext, point, point, radius);
     mixCanvas.setPointerCapture(event.pointerId);
-    palettePointer = { id: event.pointerId, tool: pigmentTool, smudge: pigmentTool === 'blend' ? startSmudge(mixContext, point) : null };
+    palettePointer = {
+      id: event.pointerId, tool: pigmentTool, size: brushSize, radius,
+      smudge: pigmentTool === 'blend' ? startSmudge(mixContext, point) : null,
+    };
     previousMixPoint = point;
+    showToolTip(mixCursor, mixContext, point, pigmentTool, brushSize);
   });
 
   mixCanvas.addEventListener('pointermove', (event) => {
     const point = mixPointFrom(event);
     if (event.pointerId !== palettePointer?.id) {
-      if (pigmentTool === 'blend') showMixTip(mixCursor, mixContext, point);
+      showToolTip(mixCursor, mixContext, point, pigmentTool, brushSize);
       return;
     }
     const dx = point.x - previousMixPoint.x;
     const dy = point.y - previousMixPoint.y;
     const distance = Math.hypot(dx, dy);
-    if (distance < 7) return;
-    if (palettePointer.tool === 'blend') {
-      blendAlong(mixContext, previousMixPoint, point, mixRadius, palettePointer.smudge);
-      showMixTip(mixCursor, mixContext, point);
-    } else if (palettePointer.tool === 'erase') {
-      eraseAlong(mixContext, previousMixPoint, point, 17);
-    } else {
-      const steps = Math.ceil(distance / 11);
-      for (let i = 1; i <= steps; i++) {
-        addPigment(previousMixPoint.x + dx * i / steps, previousMixPoint.y + dy * i / steps);
+    const { tool, size, radius, smudge } = palettePointer;
+    if (distance >= Math.min(7, radius * .32)) {
+      if (tool === 'blend') {
+        blendAlong(mixContext, previousMixPoint, point, radius, smudge);
+      } else if (tool === 'erase') {
+        eraseAlong(mixContext, previousMixPoint, point, radius);
+      } else {
+        const steps = Math.ceil(distance / (radius * .37));
+        for (let i = 1; i <= steps; i++) {
+          addPigment(previousMixPoint.x + dx * i / steps, previousMixPoint.y + dy * i / steps, radius);
+        }
       }
+      previousMixPoint = point;
     }
-    previousMixPoint = point;
+    showToolTip(mixCursor, mixContext, point, tool, size);
   });
 
+  mixCanvas.addEventListener('pointerenter', (event) => showToolTip(mixCursor, mixContext, mixPointFrom(event), pigmentTool, brushSize));
   for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) {
     mixCanvas.addEventListener(type, (event) => {
       if (event.pointerId !== palettePointer?.id) return;
@@ -985,19 +1049,24 @@
     mixKeyPoint ??= { x: mixCanvas.width / 2, y: mixCanvas.height / 2 };
     if (event.key === ' ') {
       const { x, y } = mixKeyPoint;
-      if (pigmentTool === 'paint') addPigment(x, y);
+      const radius = paletteToolRadius(pigmentTool, brushSize);
+      if (pigmentTool === 'paint') addPigment(x, y, radius);
       if (pigmentTool === 'sample') pickPigment(mixContext, x, y);
       if (pigmentTool === 'blend') {
         const from = { x: x - mixKeyDirection[0] * 8, y: y - mixKeyDirection[1] * 8 };
-        blendAlong(mixContext, from, mixKeyPoint, mixRadius, startSmudge(mixContext, from));
+        blendAlong(mixContext, from, mixKeyPoint, radius, startSmudge(mixContext, from));
       }
-      if (pigmentTool === 'erase') eraseAlong(mixContext, mixKeyPoint, mixKeyPoint, 17);
+      if (pigmentTool === 'erase') eraseAlong(mixContext, mixKeyPoint, mixKeyPoint, radius);
     } else {
       mixKeyDirection = direction;
       mixKeyPoint.x = (mixCanvas.width - 1) * clamp((mixKeyPoint.x + direction[0] * 11) / (mixCanvas.width - 1));
       mixKeyPoint.y = (mixCanvas.height - 1) * clamp((mixKeyPoint.y + direction[1] * 9) / (mixCanvas.height - 1));
     }
-    delete mixCursor.dataset.mixTip;
+    if (pigmentTool !== 'paint') {
+      showToolTip(mixCursor, mixContext, mixKeyPoint, pigmentTool, brushSize);
+      return;
+    }
+    delete mixCursor.dataset.tipTool;
     mixCursor.style.left = mixKeyPoint.x / mixCanvas.width * 100 + '%';
     mixCursor.style.top = mixKeyPoint.y / mixCanvas.height * 100 + '%';
     mixCursor.hidden = false;
