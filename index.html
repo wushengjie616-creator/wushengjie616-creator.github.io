@@ -232,7 +232,7 @@
   .gallery-wall { display: grid; grid-template-columns: repeat(12,minmax(0,1fr)); grid-template-rows: repeat(11,clamp(1.85rem,3.4vw,3.1rem)); gap: clamp(.75rem,1.5vw,1.45rem); }
   .exhibit { min-width: 0; min-height: 0; }
   .christmas { grid-column: 1 / 6; grid-row: 2 / 8; transform: rotate(-1.65deg); }
-  .empty-four { grid-column: 6 / 9; grid-row: 1 / 7; transform: rotate(1.3deg); }
+  .research-workbench { grid-column: 6 / 9; grid-row: 1 / 7; transform: rotate(1.3deg); }
   .empty-five { grid-column: 6 / 10; grid-row: 7 / 12; transform: rotate(-.9deg); }
   .empty-one { grid-column: 9 / 13; grid-row: 2 / 6; transform: rotate(-2deg); }
   .empty-two { grid-column: 2 / 6; grid-row: 8 / 11; transform: rotate(1.1deg); }
@@ -259,7 +259,35 @@
   }
   .christmas .frame { --wood: #b28950; --miter: #d8b979; }
   .christmas img { object-position: center; }
-  .empty-four .frame { --wood: #2e56a4; --miter: #759ad5; --lip: #17336f; }
+  .research-workbench .frame { --wood: #2e56a4; --miter: #759ad5; --lip: #17336f; }
+  .workbench-cover {
+    display: flex; align-items: center; justify-content: center;
+    width: 100%; height: 100%; padding: 12%; overflow: hidden; border: 1px solid #16283b;
+    background: var(--grain), radial-gradient(ellipse at 76% 15%, #31568a, transparent 68%), #081b35;
+    box-shadow: inset 0 0 1.4rem #070e2366;
+  }
+  .workbench-window {
+    position: relative; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2.35fr);
+    width: 100%; max-width: 15rem; aspect-ratio: 1.24;
+    border: 1px solid #6c9ace; border-radius: .32rem;
+    background: #102744; box-shadow: .35rem .48rem 0 #06152fe0;
+    transform: rotate(-7deg);
+  }
+  .workbench-window::before {
+    content: ""; position: absolute; top: -2%; left: 9%; right: 57%; height: 5%;
+    background: #ffe15a; border-radius: 0 0 .17rem .17rem;
+  }
+  .workbench-sidebar {
+    border-right: 1px solid #4a6b92; margin: 13% 0;
+    background: repeating-linear-gradient(180deg, #8dbaf199 0 6%, transparent 6% 17%) center 28% / 53% 48% no-repeat;
+  }
+  .workbench-notes {
+    display: block; margin: 13%; border: 1px solid #567aad; border-radius: .17rem;
+    background:
+      linear-gradient(#ffe15a, #ffe15a) 20% 17% / 54% 7% no-repeat,
+      repeating-linear-gradient(180deg, #1c3b68 0 8%, transparent 8% 23%) 20% 74% / 65% 46% no-repeat,
+      #c7dcf7;
+  }
   .empty-five .frame { --wood: #a75d36; --miter: #df9d60; --lip: #6b3729; }
   .empty-one .frame { --wood: #bc9b71; --miter: #f0cfa4; }
   .empty-two .frame { --wood: #805039; --miter: #ba8b5f; }
@@ -301,7 +329,7 @@
     .gallery-wall { grid-template-columns: repeat(6,minmax(0,1fr)); grid-template-rows: repeat(14,clamp(1.15rem,4.95vw,2.35rem)); }
     .christmas { grid-area: 1 / 1 / 6 / 5; }
     .empty-one { grid-area: 2 / 5 / 6 / 7; }
-    .empty-four { grid-area: 6 / 1 / 11 / 4; }
+    .research-workbench { grid-area: 6 / 1 / 11 / 4; }
     .empty-five { grid-area: 6 / 4 / 10 / 7; }
     .empty-two { grid-area: 11 / 1 / 15 / 4; }
     .empty-three { grid-area: 10 / 4 / 14 / 7; }
@@ -432,7 +460,16 @@
             <h3 class="plaque">圣诞看板</h3>
           </a>
         </article>
-        <div class="exhibit empty-four" aria-hidden="true"><div class="frame"><div class="empty-canvas"></div></div></div>
+        <article class="exhibit research-workbench">
+          <a class="exhibit-link" href="research-workbench/index.html">
+            <span class="frame">
+              <span class="workbench-cover" aria-hidden="true">
+                <span class="workbench-window"><span class="workbench-sidebar"></span><span class="workbench-notes"></span></span>
+              </span>
+            </span>
+            <h3 class="plaque">科研 Workbench</h3>
+          </a>
+        </article>
         <div class="exhibit empty-five" aria-hidden="true"><div class="frame"><div class="empty-canvas"></div></div></div>
         <div class="exhibit empty-one" aria-hidden="true"><div class="frame"><div class="empty-canvas"></div></div></div>
         <div class="exhibit empty-two" aria-hidden="true"><div class="frame"><div class="empty-canvas"></div></div></div>
