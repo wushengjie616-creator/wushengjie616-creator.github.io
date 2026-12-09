@@ -60,7 +60,8 @@ h1 em { color: #ead3a8; font-weight: 400; letter-spacing: -.078em; display: inli
 .guide .eyebrow { text-shadow: 0 1px 5px #06100d; }
 .instruction { margin: 5px 0 0; font-size: clamp(13px, 2.4vw, 18px); text-shadow: 0 1px 6px #06100d; }
 .ornament-guide { padding: 18px clamp(14px, 2.4vw, 34px) 20px; border-top: 1px solid var(--line); background: #0b1a15; }
-.ornament-guide h2 { margin: 0 0 12px; color: var(--gold); font-size: 15px; font-weight: 550; }
+.ornament-guide h2 { margin: 0 0 4px; color: var(--gold); font-size: 15px; font-weight: 550; }
+.ornament-instruction { min-height: 1.55em; margin: 0 0 12px; color: var(--muted); font-size: 13px; }
 .gesture-key { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 168px), 1fr)); gap: 14px 22px; margin: 0; }
 .gesture-key > div { border-top: 1px solid var(--line); padding-top: 7px; }
 .gesture-key dt { color: var(--ink); font-size: 13px; font-weight: 550; }

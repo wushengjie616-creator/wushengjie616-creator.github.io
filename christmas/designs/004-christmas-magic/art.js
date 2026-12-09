@@ -3,7 +3,7 @@ const clamp = (n, min = 0, max = 1) => Math.min(max, Math.max(min, n));
 const mix = (a, b, t) => a + (b - a) * t;
 const ease = (t) => t * t * (3 - 2 * t);
 const GROWTH_SECONDS = 3.05;
-const STARDUST_FOLD_SECONDS = 1.08;
+const STARDUST_BURST_SECONDS = 1.08;
 const SPIRAL_START_SECONDS = 0.90;
 const SNOW_SHOWER_SECONDS = 6.4;
 const RING_MAX_SECONDS = 2;
@@ -214,23 +214,23 @@ function createArtwork(canvas) {
     ctx.stroke();
   }
 
-  function drawPaintingAtmosphere(time, opacity, fold) {
+  function drawPaintingAtmosphere(time, opacity, burst) {
     for (const band of lightBands) {
       const breath = Math.sin(time * 0.37 + band.y * 19 + band.color);
       ctx.save();
       ctx.translate((band.x + breath * 0.012) * w, band.y * h);
       ctx.rotate(band.tilt);
-      ctx.globalAlpha = opacity * band.light * (0.89 + 0.11 * breath) * (1 - (fold?.amount ?? 0));
+      ctx.globalAlpha = opacity * band.light * (0.89 + 0.11 * breath) * (burst?.background ?? 1);
       ctx.drawImage(coloredGlows[band.color], -band.rx * w, -band.ry * h, 2 * band.rx * w, 2 * band.ry * h);
       ctx.restore();
     }
     for (const p of fieldStars) {
       const twinkle = 0.32 + Math.sin(time * 0.85 + p.phase) ** 4 * 0.68;
-      const { x, y } = foldPoint({
+      const { x, y } = burstPoint({
         x: (p.x + Math.sin(time * 0.24 + p.phase) * 0.009) * w,
         y: (p.y + Math.cos(time * 0.29 + p.phase) * 0.009) * h,
-      }, fold);
-      const light = p.light * twinkle * opacity * (fold?.light ?? 1) * (1 + 0.56 * Math.sin(Math.PI * (fold?.amount ?? 0)));
+      }, burst, p.phase * 9.71);
+      const light = p.light * twinkle * opacity * (burst?.light ?? 1);
       if (p.size > 1.6) bloom(x, y, 7 + p.size, light * 0.5);
       if (p.size > 1.92 && twinkle > 0.78) crossGlint(x, y, p.size * 1.7, light * 0.43);
       dot(x, y, p.size, '#ffde9c', light);
@@ -360,45 +360,47 @@ function createArtwork(canvas) {
     };
   }
 
-  function formationFold(elapsed, rotation) {
-    const progress = clamp(elapsed / STARDUST_FOLD_SECONDS);
-    const amount = ease(progress);
-    const turn = amount * TWO_PI * 0.78;
-    const seed = project(spiral[1][0], rotation);
-    const pull = ease(clamp((progress - 0.32) / 0.68));
-    const centerY = h * 0.49;
+  function formationBurst(elapsed, rotation) {
     return {
-      amount, centerY,
-      x: mix(tree.center, seed.x, pull), y: mix(centerY, seed.y, pull),
-      cos: Math.cos(turn), sin: Math.sin(turn),
-      width: mix(1, 0.012, amount),
-      height: mix(1, 0.014, ease(clamp(progress * 1.32))),
-      light: 1 - ease(clamp((progress - 0.78) / 0.22)),
+      elapsed,
+      target: project(spiral[1][0], rotation),
+      scale: Math.min(w, h),
+      kick: 1 - (1 - clamp(elapsed / 0.25)) ** 2.4,
+      ribbon: 1 - ease(clamp(elapsed / 0.15)),
+      background: 1 - ease(clamp(elapsed / 0.62)),
+      light: 1 - ease(clamp((elapsed - 0.91) / (STARDUST_BURST_SECONDS - 0.91))),
     };
   }
 
-  function foldPoint(point, fold) {
-    if (!fold) return point;
-    const dx = point.x - tree.center;
-    const dy = point.y - fold.centerY;
+  function burstPoint(point, burst, seed) {
+    if (!burst) return point;
+    const variance = 0.5 + 0.5 * Math.sin(seed * 7.73);
+    const launch = 0.17 + variance * 0.115;
+    const arrival = 0.89 + variance * 0.13;
+    const pull = ease(clamp((burst.elapsed - launch) / (arrival - launch))) ** 1.28;
+    const spread = burst.kick * burst.scale * mix(0.039, 0.21, variance);
+    const dx = Math.cos(seed);
+    const dy = Math.sin(seed);
+    const lift = Math.sin(Math.PI * pull) * burst.scale;
     return {
-      x: fold.x + (dx * fold.cos - dy * fold.sin * 0.84) * fold.width,
-      y: fold.y + (dy * fold.cos + dx * fold.sin * 0.67) * fold.height,
+      x: mix(point.x + dx * spread, burst.target.x, pull) + dy * lift * 0.086,
+      y: mix(point.y + dy * spread * 0.85, burst.target.y, pull) - (0.05 + variance * 0.055) * lift,
       depth: point.depth,
     };
   }
 
-  function drawLightRing(ring, time, fold) {
+  function drawLightRing(ring, time, burst) {
     const progress = (time - ring.t) / ring.duration;
     if (progress < 0 || progress >= 1) return;
     const fade = 1 - ease(clamp((progress - RING_FADE_START) / (1 - RING_FADE_START)));
-    const brightness = fade * mix(0.48, 1, ease(clamp(progress * 12))) * (fold?.light ?? 1);
+    const brightness = fade * mix(0.48, 1, ease(clamp(progress * 12))) * (burst?.light ?? 1);
     const x = ring.x * w;
     const y = ring.y * h;
     const radius = ring.radius * Math.min(w, h);
     const first = Math.max(0, progress - 0.95);
     const segments = Math.max(1, Math.ceil((progress - first) * (63 + Math.min(45, radius * 0.18))));
-    const pointAt = (angle) => foldPoint(ringPoint(x, y, radius, angle), fold);
+    const pointAt = (angle) => ringPoint(x, y, radius, angle);
+    const ribbon = burst?.ribbon ?? 1;
     let tail = pointAt(ring.angle + first * TWO_PI);
     ctx.lineCap = 'round';
     for (let i = 1; i <= segments; i++) {
@@ -408,17 +410,26 @@ function createArtwork(canvas) {
       const strength = (1 - (progress - turn) / 0.98) ** 1.18;
       const pulse = 0.5 + 0.5 * Math.sin(angle * 4.7 + Math.sin(angle * 7.1) * 0.8);
       const light = brightness * strength * (0.78 + 0.22 * point.depth) * (0.49 + 0.51 * pulse);
-      ctx.beginPath();
-      ctx.moveTo(tail.x, tail.y);
-      ctx.lineTo(point.x, point.y);
-      ctx.globalAlpha = light * 0.18;
-      ctx.strokeStyle = '#d99a3f';
-      ctx.lineWidth = 3.3 + strength * (3.3 + 5.4 * pulse);
-      ctx.stroke();
-      ctx.globalAlpha = light * 0.90;
-      ctx.strokeStyle = '#ffe2a2';
-      ctx.lineWidth = 0.65 + strength * (1.18 + 1.68 * pulse + ring.energy * 0.42);
-      ctx.stroke();
+      if (ribbon > 0) {
+        ctx.beginPath();
+        ctx.moveTo(tail.x, tail.y);
+        ctx.lineTo(point.x, point.y);
+        ctx.globalAlpha = light * ribbon * 0.18;
+        ctx.strokeStyle = '#d99a3f';
+        ctx.lineWidth = 3.3 + strength * (3.3 + 5.4 * pulse);
+        ctx.stroke();
+        ctx.globalAlpha = light * ribbon * 0.90;
+        ctx.strokeStyle = '#ffe2a2';
+        ctx.lineWidth = 0.65 + strength * (1.18 + 1.68 * pulse + ring.energy * 0.42);
+        ctx.stroke();
+      }
+      if (burst && ribbon < 1) {
+        const fleck = burstPoint(point, burst, angle * 23.53 + i * 3.81);
+        const flash = light * (1 - ribbon);
+        const size = 0.78 + 1.8 * pulse;
+        if (i % 7 === 0) bloom(fleck.x, fleck.y, 4.4 + size, flash * 0.65);
+        dot(fleck.x, fleck.y, size, i % 4 === 0 ? '#fff4cc' : '#efb65b', flash);
+      }
       tail = point;
     }
 
@@ -429,7 +440,7 @@ function createArtwork(canvas) {
       const age = (progress - turn) * ring.duration;
       const scatter = mote.spread * (2.8 + radius * 0.10 + age * 8);
       const yOffset = mote.lift * (3 + radius * 0.055 + age * 5);
-      const p = foldPoint(ringPoint(x, y + yOffset, radius + scatter, angle), fold);
+      const p = burstPoint(ringPoint(x, y + yOffset, radius + scatter, angle), burst, mote.phase * 17.1 + angle * 2.27);
       const twinkle = 0.50 + 0.5 * Math.sin(mote.phase + age * 3.5) ** 4;
       const strength = (1 - (progress - turn) / 0.98) ** 1.06;
       const light = brightness * strength * twinkle * (0.81 + p.depth * 0.19);
@@ -438,22 +449,22 @@ function createArtwork(canvas) {
       dot(p.x, p.y, mote.size, mote.phase < 2.7 ? '#e3ad55' : '#fff0c6', light);
     }
 
-    const head = pointAt(ring.angle + progress * TWO_PI);
-    bloom(head.x, head.y, 16 + radius * 0.085, brightness * 0.96);
-    dot(head.x, head.y, 2.5, '#fff5d5', brightness);
-    crossGlint(head.x, head.y, 4.8, brightness * 0.62);
+    const head = burstPoint(pointAt(ring.angle + progress * TWO_PI), burst, ring.angle * 12.77);
+    bloom(head.x, head.y, mix(7, 16 + radius * 0.085, ribbon), brightness * 0.96);
+    dot(head.x, head.y, mix(1.8, 2.5, ribbon), '#fff5d5', brightness);
+    crossGlint(head.x, head.y, mix(2.5, 4.8, ribbon), brightness * 0.62);
   }
 
-  function drawTrail({ points, tip }, time, fold) {
+  function drawTrail({ points, tip }, time, burst) {
     if (tip) {
-      const { x, y } = foldPoint({ x: tip.x * w, y: tip.y * h }, fold);
-      const light = fold?.light ?? 1;
+      const { x, y } = burstPoint({ x: tip.x * w, y: tip.y * h }, burst, 2.71);
+      const light = burst?.light ?? 1;
       bloom(x, y, 10 + 2 * Math.sin(time * 3.2), light * 0.58);
       dot(x, y, 1.8, '#ffedbe', light * 0.8);
     }
     let first = points.length;
     while (first > 0 && time < points[first - 1].t + RING_MAX_SECONDS) first--;
-    for (let i = first; i < points.length; i++) drawLightRing(points[i], time, fold);
+    for (let i = first; i < points.length; i++) drawLightRing(points[i], time, burst);
   }
 
   function drawSpiralLead(growth, elapsed, rotation) {
@@ -724,14 +735,14 @@ function createArtwork(canvas) {
     const angle = isGallery ? motionTime * 0.14 - 0.23 : motionTime * 0.105;
     const rotation = { sin: Math.sin(angle), cos: Math.cos(angle) };
     const elapsed = time - state.formedAt;
-    const fold = forming && elapsed < STARDUST_FOLD_SECONDS ? formationFold(elapsed, rotation) : null;
+    const burst = forming && elapsed < STARDUST_BURST_SECONDS ? formationBurst(elapsed, rotation) : null;
     // Reuse the exact visible pieces at release, including partially drawn rings.
-    const trailTime = fold ? state.formedAt : time;
+    const trailTime = burst ? state.formedAt : time;
     ctx.globalAlpha = 1;
     ctx.drawImage(backdrop, 0, 0, w, h);
-    if (painting || fold) {
+    if (painting || burst) {
       const firstRing = state.trail.points[0];
-      if (firstRing) drawPaintingAtmosphere(motionTime, ease(clamp((trailTime - firstRing.t) * 2.5)), fold);
+      if (firstRing) drawPaintingAtmosphere(motionTime, ease(clamp((trailTime - firstRing.t) * 2.5)), burst);
     }
     for (const p of sky) {
       const veil = isGallery ? (p.x > 0.43 ? 0.58 : 0.21) : 0.32;
@@ -752,7 +763,7 @@ function createArtwork(canvas) {
       if (!front) drawOrnament(item, time, target);
     }
     if (growth > 0) drawTree(motionTime, growth, lit, rotation);
-    if (painting || fold) drawTrail(state.trail, trailTime, fold);
+    if (painting || burst) drawTrail(state.trail, trailTime, burst);
     if (forming) drawSpiralLead(growth, elapsed, rotation);
     if (snowfall) {
       fallingStarlight(state.litAt, time, rotation, false);

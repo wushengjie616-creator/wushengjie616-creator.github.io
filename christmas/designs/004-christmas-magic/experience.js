@@ -1,6 +1,6 @@
 const ui = Object.fromEntries([
   'art', 'camera', 'pointer', 'video', 'camera-view', 'hand-count', 'guide', 'chapter', 'instruction',
-  'ornament-guide', 'gesture-key', 'pointer-actions', 'advance', 'decorations', 'live-actions', 'reset', 'leave', 'notice', 'chapters',
+  'ornament-guide', 'ornament-instruction', 'gesture-key', 'pointer-actions', 'advance', 'decorations', 'live-actions', 'reset', 'leave', 'notice', 'chapters',
 ].map((id) => [id, document.getElementById(id)]));
 const stage = ui.art.closest('.stage');
 const artwork = createArtwork(ui.art);
@@ -56,7 +56,7 @@ function refreshGuide() {
   const chapter = { waiting: 1, painting: 2, forming: 3, formed: 4, lit: 4 }[phase];
   stage.dataset.phase = phase;
   stage.dataset.mode = mode;
-  ui.guide.hidden = gallery;
+  ui.guide.hidden = gallery || lit;
   ui['live-actions'].hidden = gallery;
   ui['camera-view'].hidden = mode !== 'camera';
   ui['pointer-actions'].hidden = !mouse;
@@ -71,15 +71,18 @@ function refreshGuide() {
     else item.removeAttribute('aria-current');
   }
   if (gallery) return;
+  if (lit) {
+    if (now() >= messageUntil) setText(ui['ornament-instruction'], mouse ? '点击按钮添加装饰' : '按下面的手势给圣诞树添加装饰');
+    return;
+  }
   const label = { waiting: '01  /  AWAKENING', painting: '02  /  LIGHT PAINTING', forming: '03  /  FORMATION',
-    formed: '04  /  CHRISTMAS AWAKENING', lit: 'CHRISTMAS AWAKENING' }[phase];
+    formed: '04  /  CHRISTMAS AWAKENING' }[phase];
   const line = {
     waiting: mouse ? '在画面上移动鼠标，或用手指滑动' : '把右手伸到镜头前，唤出食指的光',
     painting: mouse ? (canGrow() ? '光已经够了，可以继续绘制，或让它长成树' : '移动指尖，让金色星光绕圈')
       : (canGrow() ? '两手左右分开并张掌，保持约半秒' : rightTracked ? '移动右手食指，画出一串金色光环' : '把右手放回镜头里，继续绘光'),
     forming: mouse ? '星光正在收拢，沿着螺旋生长' : '放松双手，看星光收拢成树',
     formed: mouse ? '点亮树顶，看看金光怎样落下来' : '松开后再次张开双手，左右分开，保持约半秒',
-    lit: mouse ? '在下方选择装饰' : '在下方查看每种装饰的手势',
   }[phase];
   setText(ui.chapter, label);
   if (now() >= messageUntil) setText(ui.instruction, line);
@@ -87,7 +90,7 @@ function refreshGuide() {
 
 function say(message) {
   messageUntil = now() + 2.5;
-  setText(ui.instruction, message);
+  setText(ui['ornament-instruction'], message);
 }
 
 function changePhase(phase) {
