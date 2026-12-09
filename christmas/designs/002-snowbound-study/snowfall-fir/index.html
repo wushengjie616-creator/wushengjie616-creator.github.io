@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#071328"><title>雪落金杉</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#061023;color:#f1ecdf;font:15px/1.5 system-ui,sans-serif;color-scheme:dark}
+main{height:100svh;display:grid;place-items:center;overflow:hidden}canvas{width:min(100vw,159.78svh);height:auto;display:block;max-height:100svh}
+.controls{position:fixed;left:max(16px,env(safe-area-inset-left));bottom:max(16px,env(safe-area-inset-bottom));z-index:1;max-width:calc(100vw - 32px)}
+nav,.panel{background:#0a172bee;border:1px solid #72829b77;border-radius:5px}
+nav{display:flex;flex-wrap:wrap;align-items:center;padding:3px}button,a{background:none;border:0;color:inherit;cursor:pointer;padding:7px 11px;font:inherit;text-decoration:none}button:hover,a:hover{background:#253448}button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid #edd397}button:disabled{opacity:.55;cursor:wait}
+.panel{margin-bottom:7px;padding:12px 15px;width:min(310px,100%);max-height:65svh;overflow:auto}.panel h2{margin:0 0 8px;font-size:17px;font-weight:550}.row{display:grid;grid-template-columns:1fr 100px;gap:15px;align-items:center;padding:3px 0}.row label{display:flex;align-items:center;gap:8px}input{accent-color:#e9c781}input[type=range]{width:100%}.panel p{margin:5px 0;font-size:13px;color:#c9d2e0}.panel button{border:1px solid #66768a;padding:5px 10px;margin:4px 5px 0 0}
+[hidden]{display:none!important}@media(max-width:520px){button,a{padding:6px 9px}.controls{bottom:12px;left:12px}}
+</style>
+</head>
+<body><main><canvas width="1585" height="992" aria-label="雪落金杉，深蓝夜空下的金色圣诞树与雪坡"></canvas></main>
+<div class="controls">
+<section id="layers" class="panel" hidden><h2>画面图层</h2><div id="rows"></div><button id="reset">恢复默认</button></section>
+<section id="exports" class="panel" hidden><h2>导出当前画面</h2><button id="png">保存 PNG</button><button id="gif">保存循环 GIF</button><p id="status" role="status">GIF 为 960 × 600，循环 8 秒。</p><a id="save" download hidden>下载文件</a></section>
+<nav aria-label="壁纸控制"><button id="toggleLayers" aria-controls="layers" aria-expanded="false">图层</button><button id="play">暂停</button><button id="toggleExport" aria-controls="exports" aria-expanded="false">导出</button></nav></div>
+<script src="artwork.js"></script><script src="../gif-encoder.js"></script><script src="export-gif.js"></script><script src="scene.js"></script><script src="editor.js"></script>
+</body></html>

@@ -1,0 +1,600 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#060e23">
+<title>鎏金星杉</title>
+<style>
+* { box-sizing: border-box }
+html,body { width:100%; height:100%; margin:0; overflow:hidden; background:#060e23 }
+canvas { display:block; width:100%; height:100% }
+button { position:fixed; right:max(20px,env(safe-area-inset-right)); bottom:max(18px,env(safe-area-inset-bottom)); width:44px; height:44px; border:1px solid #ac96664d; border-radius:50%; background:#0d1833a8; color:#dfcc9e; cursor:pointer; font:22px Georgia,serif }
+button:hover,button:focus-visible { color:#fff2cc; border-color:#dbc389; background:#162540 }
+</style>
+</head>
+<body>
+<canvas role="img" aria-label="远近雪花在月光下飘落，镜头掠过起伏的雪地，大幅绕向圣诞树侧面。金色光带环绕金银渐变的立体杉枝向上攀升，五角星点亮，两侧夜空中烟花绽开。随后一束光从远方飘入，在屏幕中央写出 merry christmas。"></canvas>
+<button type="button" aria-label="重播点亮圣诞树" title="重播">↻</button>
+<script>
+'use strict';
+const canvas = document.querySelector('canvas');
+const ctx = canvas.getContext('2d', {alpha:false});
+const tau = Math.PI*2;
+const clamp = x => Math.max(0, Math.min(1,x));
+const ease = x => { x=clamp(x); return x*x*(3-2*x); };
+function random(seed) {
+  return () => { seed=(Math.imul(1664525,seed)+1013904223)>>>0; return seed/4294967296; };
+}
+const motion = matchMedia('(prefers-reduced-motion: reduce)');
+let width,height,dpr,cx,base,scale,sky,tree,stars,flakes,flakeSprite,bursts,trail,clock=0,last=null,raf=0;
+const climb=6.8;
+function layer(w,h,ratio) {
+  const el=document.createElement('canvas');
+  el.width=Math.ceil(w*ratio); el.height=Math.ceil(h*ratio);
+  const c=el.getContext('2d'); c.scale(ratio,ratio); return c;
+}
+function bloom(c,x,y,rx,ry,stops) {
+  c.save(); c.translate(x,y); c.scale(rx,ry);
+  const g=c.createRadialGradient(0,0,0,0,0,1);
+  for(const [position,color] of stops) g.addColorStop(position,color);
+  c.fillStyle=g; c.fillRect(-1,-1,2,2); c.restore();
+}
+function dot(c,x,y,r,color) {
+  c.fillStyle=color; c.beginPath(); c.arc(x,y,r,0,tau); c.fill();
+}
+function sparkle(c,x,y,r,color) {
+  c.fillStyle=color; c.beginPath();
+  c.moveTo(x,y-r); c.quadraticCurveTo(x+r*.1,y-r*.1,x+r*.76,y);
+  c.quadraticCurveTo(x+r*.1,y+r*.1,x,y+r);
+  c.quadraticCurveTo(x-r*.1,y+r*.1,x-r*.76,y);
+  c.quadraticCurveTo(x-r*.1,y-r*.1,x,y-r); c.fill();
+}
+function makeSky() {
+  const c=layer(width,height,dpr), rnd=random(2712);
+  const g=c.createLinearGradient(0,0,0,height);
+  g.addColorStop(0,'#04091c'); g.addColorStop(.58,'#101e41'); g.addColorStop(.86,'#101d36'); g.addColorStop(1,'#050c1d');
+  c.fillStyle=g; c.fillRect(0,0,width,height);
+  bloom(c,cx,base-360*scale,width*.56,height*.56,[[0,'#254f855e'],[1,'#193c6a00']]);
+  for(let i=0;i<75;i++){
+    const u=rnd();
+    bloom(c,width*u,height*(.59-.36*u+(rnd()-.5)*.17),width*(.03+rnd()*.08),height*(.025+rnd()*.065),[[0,'#6e85c408'],[1,'#576c9b00']]);
+  }
+  stars=[];
+  const area=width*height;
+  for(let i=0;i<Math.min(1350,area/720+110);i++){
+    const x=rnd()*width,y=rnd()*height*.94,r=.2+Math.pow(rnd(),4)*1.05;
+    dot(c,x,y,r,'rgba(207,219,250,'+(.11+rnd()*.48)+')');
+    if(r>1.03) stars.push({x,y,r:r*(1+rnd()*1.8),phase:rnd()*tau});
+  }
+  // Distant mountain ridges remain below the lowest branches.
+  for(let k=0;k<3;k++){
+    const line=base+scale*(-162+14*k);
+    const ridge=c.createLinearGradient(0,line-24*scale,0,height);
+    ridge.addColorStop(0,['#182642','#14223d','#101d36'][k]);
+    ridge.addColorStop(1,'#071024');c.fillStyle=ridge;
+    c.beginPath(); c.moveTo(0,height);
+    for(let x=0;x<=width+3;x+=3){
+      const u=x/width, relief=(Math.sin(u*13+k*2)*.45+Math.sin(u*39+k)*.22+Math.sin(u*83+k)*.08);
+      c.lineTo(x,line-scale*(16+22*Math.abs(2*u-1))*(relief+.6));
+    }
+    c.lineTo(width,height); c.fill();
+  }
+  return c.canvas;
+}
+// World coordinates use y=0 at the foot of the tree and positive z towards the viewer.
+const cameraDuration=12.2;
+function cameraAt(time){
+  const u=ease(time/cameraDuration),yaw=(-122+146*u)*Math.PI/180;
+  const pitch=.235-.155*u;
+  return {travel:u,distance:1860-920*u,cos:Math.cos(yaw),sin:Math.sin(yaw),up:Math.cos(pitch),tilt:Math.sin(pitch)};
+}
+function project(x,y,z,cam){
+  const depth=x*cam.sin+z*cam.cos,dy=y+301;
+  const k=940/(cam.distance-depth*cam.up+dy*cam.tilt);
+  return {x:(x*cam.cos-z*cam.sin)*k,y:(dy*cam.up+depth*cam.tilt)*k,k,depth};
+}
+function helix(u){
+  const angle=.15+tau*4.05*u,radius=204*(1-u)**.86;
+  return {x:Math.cos(angle)*radius,y:-25-576*u,z:Math.sin(angle)*radius};
+}
+function makeTree(){
+  const rnd=random(241226),boughs=[],lamps=[];
+  const mix=(a,b,t)=>a+(b-a)*t;
+  // Each cloud belongs to a physical branch. Pigment travels with the needles as the camera moves.
+  for(let tier=0;tier<16;tier++){
+    const t=1-(1-tier/15)**1.5,level=50+524*t,radius=195*(1-t*.94)**.92;
+    const count=Math.round(23-12*t);
+    for(let j=0;j<count;j++){
+      const a=(j+rnd()*.52)*tau/count+tier*2.4,bend=(rnd()-.5)*.58;
+      const length=radius*(.85+.24*rnd()),drop=(22+radius*.27)*(.8+.35*rnd());
+      const lift=(8+radius*.08)*(.55+rnd()),shift=(rnd()-.5)*12,points=[];
+      const needles=17+Math.floor(radius*.12);
+      for(let n=0;n<needles;n++){
+        const s=(n+rnd()*.68)/needles;
+        for(const side of [-1,1]){
+          const reach=(.03+.23*Math.sin(Math.PI*s)**.65)*(.75+rnd()*.5);
+          for(let i=0;i<5;i++){
+            const v=(i+rnd())/5,along=s+(1-s)*v*.15;
+            const angle=a+bend*along+side*reach*v,r=length*along;
+            const x=r*Math.cos(angle)+(rnd()-.5)*1.6,z=r*Math.sin(angle)+(rnd()-.5)*1.6;
+            const y=-level+shift-drop*(1-along)**2-lift*along**4-(3+10*s)*v*v+(rnd()-.5)*2;
+            const frostWave=.5+.5*Math.sin(2.4*angle+tier*.78+s*4.8);
+            const silver=clamp(.035+.15*t+.10*s+.34*v*v+.31*frostWave*s+.12*rnd());
+            const light=.54+.36*s+.15*v+.35*rnd();
+            points.push(x,y,z,mix(252,224,silver)*light,mix(179,230,silver)*light,mix(88,237,silver)*light,.50+.49*rnd());
+            if(rnd()<.0014) lamps.push({x,y,z,silver,r:1+rnd()*1.4,phase:rnd()*tau});
+          }
+        }
+      }
+      boughs.push({x:Math.cos(a)*length*.63,z:Math.sin(a)*length*.63,points:new Float32Array(points)});
+    }
+  }
+  const trunk=[];
+  for(let i=0;i<640;i++){
+    const a=rnd()*tau,y=-rnd()*115,r=4+4*(1+y/115);
+    trunk.push(Math.cos(a)*r,y,Math.sin(a)*r,171,123,69,.46+rnd()*.28);
+  }
+  boughs.push({x:0,z:0,points:new Float32Array(trunk)});
+  for(let i=0;i<200;i++){
+    const u=(i+rnd()*.6)/200;
+    lamps.push({...helix(u),silver:.18+.48*u,r:1.3+rnd()*.65,phase:rnd()*tau});
+  }
+  for(const lamp of lamps){
+    const t=lamp.silver;
+    const rgb=[Math.round(255-19*t),Math.round(225+19*t),Math.round(161+89*t)];
+    lamp.halo='rgba('+rgb.join(',')+',.16)';
+    lamp.core='rgb('+rgb.join(',')+')';
+  }
+  const frost=Array.from({length:1100},()=>({x:(rnd()-rnd())*390,z:(rnd()-rnd())*136,r:.22+rnd()*.62,a:.1+.33*rnd()}));
+  return {boughs,lamps,frost};
+}
+// Deposit a particle between four pixels. RGB stays premultiplied until the cloud is composited.
+const cloud=layer(552,728,1),cloudFrame=cloud.createImageData(552,728);
+const premul=new Uint8ClampedArray(cloudFrame.data.length);
+let cloudTime=-1;
+function deposit(index,opacity,r,g,b){
+  const remain=1-opacity;
+  premul[index]=r*opacity+premul[index]*remain;
+  premul[index+1]=g*opacity+premul[index+1]*remain;
+  premul[index+2]=b*opacity+premul[index+2]*remain;
+  premul[index+3]=255*opacity+premul[index+3]*remain;
+}
+function renderCloud(cam,p,time){
+  if(time===cloudTime)return;
+  cloudTime=time;premul.fill(0);
+  const w=cloudFrame.width,h=cloudFrame.height,front=25+576*p;
+  for(const b of tree.boughs)b.depth=b.x*cam.sin+b.z*cam.cos;
+  tree.boughs.sort((a,b)=>a.depth-b.depth);
+  for(const branch of tree.boughs){
+    const pts=branch.points,shading=.82+.18*clamp(.5+branch.depth/170);
+    for(let i=0;i<pts.length;i+=7){
+      const x=pts[i],y=pts[i+1],z=pts[i+2];
+      const seen=p===1?1:clamp((front+y+12)/24)*clamp(p*48);
+      if(!seen)continue;
+      const depth=x*cam.sin+z*cam.cos,dy=y+301;
+      const k=940/(cam.distance-depth*cam.up+dy*cam.tilt);
+      const sx=276+(x*cam.cos-z*cam.sin)*k,sy=364+(dy*cam.up+depth*cam.tilt)*k;
+      const ix=Math.floor(sx),iy=Math.floor(sy);
+      if(ix<0||iy<0||ix+1>=w||iy+1>=h)continue;
+      const f=sx-ix,g=sy-iy,idx=4*(iy*w+ix);
+      const alpha=Math.min(.99,pts[i+6]*seen*shading*(.65+.73*k));
+      const red=pts[i+3]*shading,green=pts[i+4]*shading,blue=pts[i+5]*shading;
+      deposit(idx,alpha*(1-f)*(1-g),red,green,blue);
+      deposit(idx+4,alpha*f*(1-g),red,green,blue);
+      deposit(idx+w*4,alpha*(1-f)*g,red,green,blue);
+      deposit(idx+w*4+4,alpha*f*g,red,green,blue);
+    }
+  }
+  const out=cloudFrame.data;
+  for(let i=0;i<out.length;i+=4){
+    const alpha=premul[i+3];out[i+3]=alpha;
+    if(alpha){
+      const inv=255/alpha;
+      out[i]=premul[i]*inv;out[i+1]=premul[i+1]*inv;out[i+2]=premul[i+2]*inv;
+    }
+  }
+  cloud.putImageData(cloudFrame,0,0);
+}
+// A repeating wind-sculpted snow surface. Sample its relief in world coordinates so the
+// ridges stay attached to the ground during the orbit.
+function makeSnowTexture(){
+  const n=512,heights=new Float32Array(n*n),texture=new Uint8Array(n*n);
+  const rnd=random(1224);
+  function noiseField(count){
+    const samples=Float32Array.from({length:count*count},()=>rnd()-.5);
+    return (u,v)=>{
+      const i=Math.floor(u*count),j=Math.floor(v*count);
+      const fx=ease(u*count-i),fy=ease(v*count-j);
+      const a=j*count,b=((j+1)%count)*count,next=(i+1)%count;
+      return (samples[a+i]*(1-fx)+samples[a+next]*fx)*(1-fy)+(samples[b+i]*(1-fx)+samples[b+next]*fx)*fy;
+    };
+  }
+  const broad=noiseField(5),detail=noiseField(16);
+  for(let y=0;y<n;y++)for(let x=0;x<n;x++){
+    const u=x/n,v=y/n,a=tau*u,b=tau*v;
+    const winding=3*a+2*b+2*Math.sin(b)+1.2*Math.sin(a-b);
+    const ridge=.5+.5*Math.cos(winding);
+    heights[y*n+x]=12*broad(u,v)+1.5*detail(u,v)+6*ridge**2.8+
+      .42*Math.cos(4*winding+.65*Math.sin(4*a-b))*(.4+.6*ridge);
+  }
+  for(let y=0;y<n;y++)for(let x=0;x<n;x++){
+    const i=y*n+x;
+    const dx=heights[y*n+((x+1)&511)]-heights[y*n+((x-1)&511)];
+    const dz=heights[((y+1)&511)*n+x]-heights[((y-1)&511)*n+x];
+    texture[i]=Math.round(128+34*dx-41*dz+1.1*heights[i]+(rnd()-.5)*9);
+  }
+  return texture;
+}
+const snowTexture=makeSnowTexture();
+let snowSurface,snowPixels,snowSurfaceTime=-1;
+function sizeSnowSurface(){
+  // The snowfield occupies only the lower part of the screen.
+  const pixels=Math.min(1,840/width);
+  snowSurface=layer(Math.ceil(width*pixels),Math.ceil(height*.53*pixels),1);
+  snowPixels=snowSurface.createImageData(snowSurface.canvas.width,snowSurface.canvas.height);
+  snowSurfaceTime=-1;
+}
+function snowLine(u,cam,horizon){
+  const pan=cam.travel*.33;
+  return horizon-.016*Math.cos((u+pan)*6.8)-.013*Math.sin((u+pan)*12.2+.35)
+    -.004*Math.cos((u+pan)*28.4);
+}
+function snowfield(cam,shot,screenX,screenY){
+  if(shot!==snowSurfaceTime){
+    snowSurfaceTime=shot;
+    const w=snowPixels.width,h=snowPixels.height,data=snowPixels.data;
+    const crests=new Float32Array(w);
+    const foot=project(0,7,0,cam);
+    const horizon=(screenY+(foot.y-131*foot.k)*scale)/height;
+    for(let x=0;x<w;x++)crests[x]=snowLine(x/w,cam,horizon);
+    const light=ease(clock/climb);
+    for(let j=0;j<h;j++){
+      const screenV=.47+(j+.5)*.53/h;
+      const py=(screenV*height-screenY)/scale/940;
+      // Intersect a camera ray with the plane y=7 using the inverse of project().
+      const depth=(py*(cam.distance+308*cam.tilt)-308*cam.up)/(py*cam.up+cam.tilt);
+      const stride=(cam.distance-depth*cam.up+308*cam.tilt)/940/scale;
+      const lateral=((.5/w)*width-screenX)*stride;
+      let wx=lateral*cam.cos+depth*cam.sin,wz=depth*cam.cos-lateral*cam.sin;
+      const step=width/w*stride,sx=step*cam.cos,sz=-step*cam.sin;
+      for(let i=0;i<w;i++,wx+=sx,wz+=sz){
+        const idx=4*(j*w+i),inset=screenV-crests[i];
+        if(inset<0){data[idx+3]=0;continue;}
+        const near=clamp(inset/.32),grain=snowTexture[(((wz*.59)|0)&511)*512+(((wx*.59)|0)&511)]-128;
+        const texture=grain*(.12+.73*near);
+        const bank=1/(1+inset*inset*7800);
+        // Blue moonlight in the drifts, a small pool of reflected gold near the trunk.
+        const r2=(wx*wx+wz*wz)/23500;
+        const glow=light/(1+r2*r2);
+        const shade=1/(1+(wx*wx*.60+wz*wz)/11500);
+        data[idx]=81+89*near+bank*34+texture+glow*32-shade*40;
+        data[idx+1]=111+77*near+bank*29+texture*.91+glow*15-shade*38;
+        data[idx+2]=151+66*near+bank*18+texture*.74-glow*9-shade*30;
+        data[idx+3]=Math.round(255*clamp(inset*height*.85));
+      }
+    }
+    snowSurface.putImageData(snowPixels,0,0);
+  }
+  ctx.drawImage(snowSurface.canvas,0,height*.47,width,height*.53);
+}
+const snowPlanes=[[.55,9,.28],[1.05,21,.56],[2.4,45,.63]];
+function snowfall(front,cam){
+  for(const flake of flakes){
+    if((flake.layer===2)!==front)continue;
+    const [radius,speed,opacity]=snowPlanes[flake.layer],loop=height+32;
+    const parallax=(cam.travel-.5)*(flake.layer+1)**2*.056;
+    const drift=clock*speed*.23+Math.sin(clock*.56+flake.phase)*(4+speed*.21);
+    const x=((width*(flake.x+parallax)+drift)%(width+32)+width+32)%(width+32)-16;
+    const y=(flake.y*loop+clock*speed*(.75+.55*flake.size))%loop-16;
+    const r=radius*(.52+.87*flake.size);
+    ctx.globalAlpha=opacity*(.64+.36*flake.size);
+    if(flake.layer===2){
+      ctx.drawImage(flakeSprite,x-r*2.3,y-r*2.3,r*4.6,r*4.6);
+    }else{
+      dot(ctx,x,y,r,'#e3f1ff');
+    }
+  }
+  ctx.globalAlpha=1;
+}
+
+function ground(cam){
+  const foot=project(0,7,0,cam);
+  bloom(ctx,foot.x,foot.y,245*foot.k,20*foot.k,[[0,'#9c927d4d'],[.44,'#55749c36'],[1,'#20375c00']]);
+  ctx.fillStyle='#c6d3ea';
+  for(const f of tree.frost){
+    const pos=project(f.x,8,f.z,cam),d=f.r*pos.k*1.7;
+    ctx.globalAlpha=f.a;ctx.fillRect(pos.x,pos.y,d,d);
+  }
+  ctx.globalAlpha=1;
+}
+function lamps(cam,p,front){
+  for(const lamp of tree.lamps){
+    const pos=project(lamp.x,lamp.y,lamp.z,cam);
+    if((pos.depth>=0)!==front)continue;
+    const show=clamp((25+576*p+lamp.y+12)/24)*clamp(p*48);
+    if(show===0)continue;
+    const pulse=(1+Math.sin(clock*1.4+lamp.phase))*.5,r=lamp.r*pos.k;
+    ctx.globalAlpha=show*(front?.78:.32)*(.68+.32*pulse);
+    dot(ctx,pos.x,pos.y,r*2.6,lamp.halo);
+    dot(ctx,pos.x,pos.y,r*.85,lamp.core);
+    if(pulse>.8)sparkle(ctx,pos.x,pos.y,r*(1+13*(pulse-.8)),lamp.core);
+  }
+  ctx.globalAlpha=1;
+}
+function makeEffects(){
+  const rnd=random(651);
+  trail=Array.from({length:680},()=>({u:rnd(),a:rnd()*tau,r:rnd()**.7,b:rnd()}));
+  flakes=Array.from({length:390},(_,i)=>({layer:i<245?0:i<365?1:2,x:rnd(),y:rnd(),size:rnd(),phase:rnd()*tau}));
+  const sprite=layer(28,28,1);
+  bloom(sprite,14,14,14,14,[[0,'#f7fbff'],[.28,'#f1f8ffe8'],[.49,'#e7f2ff8c'],[.75,'#dcefff27'],[1,'#dcefff00']]);
+  flakeSprite=sprite.canvas;
+  bursts=Array.from({length:6},(_,i)=>({
+    x:[.21,.77,.13,.86,.29,.69][i],y:[.34,.22,.19,.41,.16,.3][i],
+    color:['241,194,129','216,174,192','162,193,232'][i%3],
+    rays:Array.from({length:65},(_,n)=>({a:tau*(n+rnd()*.7)/65,v:.42+.57*rnd()**.42,phase:rnd()*tau}))
+  }));
+}
+function resize(){
+  width=innerWidth; height=innerHeight; dpr=Math.min(2,devicePixelRatio||1);
+  canvas.width=Math.round(width*dpr);canvas.height=Math.round(height*dpr);
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  scale=Math.min(height*.82/660,width*.84/435);cx=width/2;base=(height+610*scale)/2+height*.017;
+  sky=makeSky();sizeSnowSurface();draw();
+}
+function fireworks(time){
+  const radius=Math.min(width*.118,height*.112);
+  for(const [i,b] of bursts.entries()){
+    const age=(time-i*3.05+1.4)%18.3;
+    if(age<0 || age>3.05) continue;
+    const x=b.x*width,y=b.y*height;
+    if(age<.48){
+      const p=age/.48;
+      dot(ctx,x,y+(1-p)*radius*1.6,1,'rgba('+b.color+',.7)'); continue;
+    }
+    const u=(age-.48)/2.57, fade=(1-u)**1.3;
+    for(const ray of b.rays){
+      const dx=Math.cos(ray.a)*radius*ray.v,dy=Math.sin(ray.a)*radius*ray.v;
+      for(let j=0;j<6;j++){
+        const v=Math.max(0,u-j*.015),q=1-Math.exp(-3.4*v);
+        const alpha=fade*(1-j/6)*(.58+.28*Math.sin(u*8+ray.phase));
+        dot(ctx,x+dx*q,y+dy*q+radius*.47*v*v,.4+(1-j/6)*.68,'rgba('+b.color+','+alpha+')');
+      }
+    }
+    if(u<.13) bloom(ctx,x,y,radius*.3,radius*.3,[[0,'rgba('+b.color+','+(.38*(1-u/.13))+')'],[1,'transparent']]);
+  }
+}
+function ribbon(p,time,cam,front){
+  const fade=1-clamp((time-climb)/1.2);
+  for(const d of trail){
+    const u=p-d.u*.27;
+    if(u<0)continue;
+    const h=helix(u),spread=(.9+12*d.u)*d.r;
+    const pos=project(h.x+Math.cos(d.a)*spread,h.y+Math.sin(d.a)*spread,h.z,cam);
+    if((pos.depth>=0)!==front)continue;
+    ctx.globalAlpha=(1-d.u)**.72*(.44+.55*d.b)*fade;
+    dot(ctx,pos.x,pos.y,(.5+d.b*1.1)*pos.k,d.b>.5?'#fff3ce':'#f7bb6a');
+  }
+  for(let i=0;i<320;i++){
+    const v=i/319,u=p-v*.28;
+    if(u<0)break;
+    const h=helix(u);
+    for(let strand=0;strand<2;strand++){
+      const a=u*86+strand*Math.PI,spread=.7+v*2.5;
+      const pos=project(h.x+Math.cos(a)*spread,h.y+Math.sin(a)*spread,h.z,cam);
+      if((pos.depth>=0)!==front)continue;
+      ctx.globalAlpha=fade*(1-v)*.92;
+      dot(ctx,pos.x,pos.y,(1.45-.75*v)*pos.k,strand?'#ffde96':'#fff9da');
+    }
+  }
+  const h=helix(p),pos=project(h.x,h.y,h.z,cam);
+  if((pos.depth>=0)===front){
+    ctx.globalAlpha=fade;
+    bloom(ctx,pos.x,pos.y,19*pos.k,19*pos.k,[[0,'#fff9da'],[.14,'#ffe29a'],[.38,'#ffd07872'],[1,'#ffb13b00']]);
+    sparkle(ctx,pos.x,pos.y,9*pos.k,'#fff8d9');
+  }
+  ctx.globalAlpha=1;
+}
+function crown(amount,time,cam){
+  if(amount<=0)return;
+  const center=project(0,-613,0,cam),hub=project(0,-613,7,cam);
+  ctx.globalAlpha=amount;
+  const radius=50*center.k*(1+.08*Math.sin(time*2));
+  bloom(ctx,center.x,center.y,radius,radius,[[0,'#fff4bccc'],[.23,'#ffd87966'],[.55,'#ffc25e22'],[1,'#ffb63800']]);
+  const rim=Array.from({length:10},(_,i)=>{
+    const a=-Math.PI/2+i*Math.PI/5,r=i%2?8:20;
+    return project(Math.cos(a)*r,-613+Math.sin(a)*r,0,cam);
+  });
+  rim.forEach((v,i)=>{
+    const next=rim[(i+1)%10];
+    ctx.beginPath();ctx.moveTo(hub.x,hub.y);ctx.lineTo(v.x,v.y);ctx.lineTo(next.x,next.y);ctx.closePath();
+    ctx.fillStyle=['#fff8ce','#e4a64a','#fff0ad','#edb964','#fff6c7','#c98740','#ffe295','#e9b355','#fffadd','#efc675'][i];
+    ctx.fill();
+  });
+  ctx.globalAlpha=1;
+}
+// Each group of six numbers is a cubic pen stroke, in lettering units above the baseline.
+const scriptGlyphs={
+  m:[34,[[0,0, 5,-3,10,-18,12,-17, 15,-15,9,-6,8,0, 12,-8,19,-20,22,-16, 25,-12,17,-4,18,0, 22,-8,29,-20,32,-16, 36,-12,23,5,32,1, 33,1,34,0,34,0]]],
+  e:[17,[[0,0, 6,-3,19,-15,14,-17, 8,-20,0,-7,4,-2, 6,2,10,4,17,0]]],
+  r:[17,[[0,0, 4,-5,10,-14,10,-18, 9,-21,5,-17,8,-14, 11,-12,16,-14,17,-13, 19,-11,8,-1,13,1, 14,2,16,1,17,0]]],
+  y:[25,[[0,0, 5,-5,7,-13,10,-17, 12,-18,4,-3,7,0, 13,5,22,-13,25,-17, 22,-7,16,15,7,22, -1,27,-3,21,1,17, 7,11,18,5,25,0]]],
+  c:[18,[[0,0, 4,-4,8,-16,16,-17, 20,-18,18,-11,15,-12, 13,-14,17,-18,13,-16, 4,-13,0,-1,7,1, 11,3,15,2,18,0]]],
+  h:[24,[[0,0, 7,-8,27,-31,22,-34, 15,-39,4,-11,2,0, 7,-8,17,-21,21,-16, 25,-12,13,0,18,2, 20,3,23,1,24,0]]],
+  i:[12,[[0,0, 4,-4,8,-12,10,-16, 7,-8,1,1,6,2, 8,3,10,1,12,0],[13,-23, 13,-24,14,-25,14,-25]]],
+  s:[16,[[0,0, 4,-4,11,-14,13,-19, 9,-15,10,-10,11,-7, 15,2,5,5,3,0, 2,-3,9,4,16,0]]],
+  t:[15,[[0,0, 6,-7,13,-23,17,-28, 15,-22,5,-4,7,0, 8,3,11,3,15,0],[3,-15, 8,-17,16,-17,21,-18]]],
+  a:[22,[[0,0, 4,-5,12,-19,18,-16, 21,-15,18,-11,17,-13, 13,-20,3,-12,3,-4, 3,6,16,-4,20,-16, 18,-8,12,1,17,2, 19,2,20,1,22,0]]]
+};
+const message='merry christmas';
+const arrivalStart=8.3,flightLength=3.35,writingLength=3.7;
+const finaleTime=arrivalStart+flightLength+writingLength+.9;
+function makeLettering(){
+  const segments=[];let advance=0,length=0;
+  function add(stroke,offset){
+    let x=stroke[0],y=stroke[1];
+    for(let n=2;n<stroke.length;n+=6){
+      const [ax,ay,bx,by,ex,ey]=stroke.slice(n,n+6);
+      let px=x,py=y;
+      for(let i=1;i<=12;i++){
+        const t=i/12,q=1-t;
+        const nx=q*q*q*x+3*q*q*t*ax+3*q*t*t*bx+t*t*t*ex;
+        const ny=q*q*q*y+3*q*q*t*ay+3*q*t*t*by+t*t*t*ey;
+        const dist=Math.hypot(nx-px,ny-py);
+        if(dist>.001){
+          // Downstrokes pick up a little extra weight like a flexible nib.
+          segments.push({x:offset+px,y:py,ex:offset+nx,ey:ny,start:length,end:length+dist,weight:1.12+1.30*clamp((ny-py)/dist)});
+          length+=dist;
+        }
+        px=nx;py=ny;
+      }
+      x=ex;y=ey;
+    }
+  }
+  add([-15,4,-13,-3,-3,3,0,0],0);
+  for(const ch of message){
+    if(ch===' '){advance+=15;continue;}
+    const [width,strokes]=scriptGlyphs[ch];
+    for(const stroke of strokes)add(stroke,advance);
+    advance+=width;
+  }
+  add([0,0,7,-4,22,-15,32,-12,40,-9,29,-5,27,-7],advance);
+  return {segments,length,width:advance+47};
+}
+const lettering=makeLettering();
+function greetingLayout(){
+  const size=Math.min(width*.82,height*1.04,870)/lettering.width;
+  return {size,x:cx-(lettering.width/2-15)*size,y:height*.5+5.5*size};
+}
+function bezier(a,b,c,d,t){
+  const q=1-t;
+  return q*q*q*a+3*q*q*t*b+3*q*t*t*c+t*t*t*d;
+}
+// Approach through depth. The near end shares the exact position and tangent of the first pen stroke.
+function arrivalPoint(t,layout){
+  const depth=bezier(3.85,3.15,1.19,1,t);
+  const endX=layout.x-15*layout.size,endY=layout.y+4*layout.size;
+  const x=bezier(width*1.02,width*1.50,-width*.55,endX-cx,t);
+  const y=bezier(-height*.72,-height*1.02,height*.30,endY-height/2,t);
+  return {x:cx+x/depth,y:height/2+y/depth,k:1/depth};
+}
+function flight(progress,age,layout){
+  const fade=1-ease((age-flightLength)/.36);
+  if(fade<=0)return;
+  const t=ease(progress),head=arrivalPoint(t,layout),unit=Math.max(.56,layout.size*.75);
+  ctx.save();ctx.globalCompositeOperation='lighter';
+  for(let i=100;i>=0;i--){
+    const v=i/100,u=t-.27*v;
+    if(u<0)continue;
+    const pos=arrivalPoint(u,layout),weight=fade*(1-v)**1.1,twist=u*15+v*7;
+    const spread=(2+10*v)*unit*pos.k;
+    for(let j=0;j<3;j++){
+      const angle=twist+j*tau/3;
+      ctx.globalAlpha=weight*(.36+.16*j);
+      dot(ctx,pos.x+Math.cos(angle)*spread,pos.y+Math.sin(angle)*spread,(1.2+1.2*pos.k)*unit,j===1?'#fff4d6':'#ffd394');
+    }
+  }
+  for(const mote of trail.slice(0,170)){
+    const u=t-mote.u*.27;if(u<0)continue;
+    const pos=arrivalPoint(u,layout),r=mote.r*(4+mote.u*21)*unit*pos.k;
+    ctx.globalAlpha=fade*(1-mote.u)*mote.b;
+    dot(ctx,pos.x+Math.cos(mote.a)*r,pos.y+Math.sin(mote.a)*r,(.45+mote.b)*unit,'#ffe5b6');
+  }
+  const r=(6+12*head.k)*unit;
+  ctx.globalAlpha=fade;
+  bloom(ctx,head.x,head.y,r,r,[[0,'#fff9db'],[.18,'#ffe5aa'],[.47,'#ffd28050'],[1,'#efab4200']]);
+  sparkle(ctx,head.x,head.y,r*.66,'#fff7d9');
+  ctx.restore();
+}
+let letterLayer;
+function paintLetters(c,limit){
+  let x=-15,y=4;
+  c.lineCap='round';c.strokeStyle='#fff3d5';
+  for(const seg of lettering.segments){
+    if(limit<=seg.start)break;
+    const f=clamp((limit-seg.start)/(seg.end-seg.start));
+    x=seg.x+(seg.ex-seg.x)*f;y=seg.y+(seg.ey-seg.y)*f;
+    c.lineWidth=seg.weight;
+    c.beginPath();c.moveTo(seg.x,seg.y);c.lineTo(x,y);c.stroke();
+    if(f<1)break;
+  }
+  return {x,y};
+}
+function greeting(time){
+  const age=time-arrivalStart;
+  if(age<0)return;
+  const layout=greetingLayout(),progress=clamp((age-flightLength)/writingLength);
+  const shade=ease((age-flightLength+.75)/1.4);
+  ctx.save();
+  if(shade>0){
+    ctx.globalAlpha=shade;
+    bloom(ctx,cx,height*.5,lettering.width*layout.size*.66,Math.max(55,layout.size*68),
+      [[0,'#071126c2'],[.49,'#0a142b99'],[1,'#0b142600']]);
+  }
+  if(age<=flightLength+.36)flight(clamp(age/flightLength),age,layout);
+  if(progress>0){
+    ctx.translate(layout.x,layout.y);ctx.scale(layout.size,layout.size);
+    if(progress===1){
+      if(!letterLayer){
+        const c=layer(lettering.width+14,72,3);
+        c.translate(18,40);paintLetters(c,lettering.length);letterLayer=c.canvas;
+      }
+      ctx.drawImage(letterLayer,-18,-40,lettering.width+14,72);
+    }else{
+      const tip=paintLetters(ctx,lettering.length*ease(progress));
+      bloom(ctx,tip.x,tip.y,9,9,[[0,'#ffffff'],[.2,'#ffefc2'],[1,'#ffcf7800']]);
+      sparkle(ctx,tip.x,tip.y,4.2,'#fffadd');
+    }
+  }
+  ctx.restore();
+}
+
+function draw(){
+  if(!sky)return;
+  const p=clamp(clock/climb),shot=Math.min(clock,cameraDuration),cam=cameraAt(shot);
+  // A slow counter-pan of the far ridges and stars establishes parallax behind the orbit.
+  ctx.save();
+  const skyZoom=1.085+.025*cam.travel;
+  ctx.translate(cx+(cam.travel-.5)*width*.069,height/2);
+  ctx.scale(skyZoom,skyZoom);ctx.translate(-cx,-height/2);
+  ctx.drawImage(sky,0,0,width,height);
+  for(const s of stars){
+    ctx.globalAlpha=.24+.36*(1+Math.sin(clock+s.phase))/2;
+    sparkle(ctx,s.x,s.y,s.r,'#dfebff');
+  }
+  ctx.globalAlpha=1;fireworks(clock);ctx.restore();
+  const screenX=cx+width*.052*Math.sin(Math.PI*cam.travel),screenY=base-301*scale;
+  snowfield(cam,shot,screenX,screenY);
+  snowfall(false,cam);
+  ctx.save();ctx.translate(screenX,screenY);ctx.scale(scale,scale);
+  ground(cam);
+  lamps(cam,p,false);if(clock<climb+1.2)ribbon(p,clock,cam,false);
+  renderCloud(cam,p,shot);
+  ctx.drawImage(cloud.canvas,-276,-364);
+  lamps(cam,p,true);if(clock<climb+1.2)ribbon(p,clock,cam,true);
+  crown(ease((clock-climb+.18)/.8),clock,cam);
+  ctx.restore();
+  snowfall(true,cam);
+  greeting(clock);
+}
+function frame(stamp){
+  raf=0;
+  if(last!==null) clock+=(stamp-last)/1000;
+  last=stamp;draw();raf=requestAnimationFrame(frame);
+}
+let manual=false;
+function schedule(){
+  cancelAnimationFrame(raf);last=null;
+  if(!document.hidden && (!motion.matches||manual)) raf=requestAnimationFrame(frame);
+}
+function restart(){manual=true;clock=0;draw();schedule();}
+function preference(){manual=false;clock=motion.matches?finaleTime:0;draw();schedule();}
+document.querySelector('button').addEventListener('click',restart);
+motion.addEventListener('change',preference);
+document.addEventListener('visibilitychange',schedule);
+let resizeFrame;
+window.addEventListener('resize',()=>{cancelAnimationFrame(resizeFrame);resizeFrame=requestAnimationFrame(resize);});
+tree=makeTree();makeEffects();if(motion.matches)clock=finaleTime;resize();schedule();
+</script>
+</body>
+</html>

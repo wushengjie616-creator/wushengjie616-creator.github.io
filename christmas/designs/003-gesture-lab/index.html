@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#10201c">
+  <title>麋鹿变身镜 · 圣诞画面集</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="fingertip-tree.js" defer></script>
+  <script src="reindeer.js" defer></script>
+  <script src="love-gestures.js" defer></script>
+  <script src="love-balloons.js" defer></script>
+  <script src="gesture.js" defer></script>
+</head>
+<body>
+  <main>
+    <header>
+      <a href="../../index.html">← 圣诞画面集</a>
+      <span>设计 003</span>
+    </header>
+
+    <div class="intro">
+      <div>
+        <h1>麋鹿变身镜</h1>
+        <p>把脸和双手放进镜头，试试眨眼、转头或比手势。</p>
+      </div>
+      <div class="controls">
+        <button type="button" id="start">开启摄像头</button>
+        <button type="button" id="stop" disabled>关闭</button>
+        <select id="device" aria-label="选择摄像头" disabled>
+          <option value="">默认摄像头</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="workspace" id="workspace">
+      <section class="panel" aria-labelledby="camera-heading">
+        <div class="section-heading">
+          <h2 id="camera-heading">摄像头原画</h2>
+          <span id="video-size">镜像预览</span>
+        </div>
+        <div class="viewfinder">
+          <video id="video" autoplay muted playsinline aria-label="摄像头镜像原画"></video>
+          <p class="overlay" id="placeholder">摄像头尚未开启</p>
+        </div>
+        <dl class="readouts hands" aria-label="双手识别结果">
+          <div><dt>左手</dt><dd id="left-hand">—</dd></div>
+          <div><dt>右手</dt><dd id="right-hand">—</dd></div>
+        </dl>
+        <p class="status" id="hand-state" role="status">等待摄像头</p>
+      </section>
+
+      <section class="panel" aria-labelledby="effect-heading">
+        <div class="section-heading">
+          <h2 id="effect-heading">麋鹿效果</h2>
+          <span id="face-state" role="status">等待摄像头</span>
+        </div>
+        <div class="viewfinder effect">
+          <canvas id="composite" aria-hidden="true"></canvas>
+          <canvas id="avatar" role="img" aria-label="随头部和手势变化的三维麋鹿与指尖特效"></canvas>
+          <canvas id="love-balloons" aria-hidden="true"></canvas>
+          <p class="overlay" id="avatar-state" role="status">加载麋鹿中</p>
+        </div>
+        <fieldset class="palette" id="palette">
+          <legend>麋鹿配色</legend>
+          <div class="swatches">
+            <label>皮肤<input type="color" name="skin" value="#935333"></label>
+            <label>鼻子<input type="color" name="nose" value="#9b263e"></label>
+            <label>鹿角<input type="color" name="antlers" value="#a47a49"></label>
+            <label>蝴蝶结<input type="color" name="bow" value="#922e48"></label>
+            <label>眉毛<input type="color" name="brows" value="#623623"></label>
+          </div>
+        </fieldset>
+        <dl class="readouts face" aria-label="面部动作强度">
+          <div><dt>左眼闭合</dt><dd id="left-eye">—</dd></div>
+          <div><dt>右眼闭合</dt><dd id="right-eye">—</dd></div>
+          <div><dt>张嘴</dt><dd id="jaw">—</dd></div>
+          <div><dt>微笑</dt><dd id="smile">—</dd></div>
+        </dl>
+        <p class="status" id="face-hint">开启摄像头后，麋鹿会随头部位置和表情变化。</p>
+      </section>
+    </div>
+
+    <div class="feedback">
+      <p class="notice" id="notice" role="status" hidden></p>
+      <button type="button" id="retry" hidden>重试加载</button>
+      <p class="footnote">摄像头画面在本机浏览器处理。</p>
+    </div>
+  </main>
+</body>
+</html>

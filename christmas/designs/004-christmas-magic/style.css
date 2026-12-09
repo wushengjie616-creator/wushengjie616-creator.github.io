@@ -1,0 +1,94 @@
+:root {
+  color-scheme: dark;
+  --paper: #081411;
+  --ink: #f2e9d7;
+  --muted: #a7ad9d;
+  --gold: #dfba79;
+  --line: #c7bd972d;
+  --serif: 'Baskerville', 'Times New Roman', 'Songti SC', serif;
+  --sans: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 14px/1.55 var(--sans); }
+button, a { -webkit-tap-highlight-color: transparent; }
+button { font: inherit; cursor: pointer; }
+button:disabled { opacity: .48; cursor: default; }
+a:focus-visible, button:focus-visible { outline: 2px solid var(--gold); outline-offset: 4px; }
+.exhibit { width: min(100% - 104px, 1512px); margin: auto; }
+.masthead { min-height: 76px; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; border-bottom: 1px solid var(--line); }
+.brand { width: fit-content; color: var(--ink); text-decoration: none; letter-spacing: .12em; }
+.brand span { color: var(--gold); padding-right: 9px; font-size: 22px; vertical-align: -2px; }
+.edition, .index, .eyebrow, .art-caption, .progress small { font-size: 10px; letter-spacing: .22em; }
+.edition, .index { color: var(--muted); }
+.edition span { margin: 0 5px; color: var(--gold); }
+.index { justify-self: end; }
+.stage { position: relative; isolation: isolate; overflow: hidden; height: clamp(610px, calc(100svh - 184px), 940px); background: #081712; }
+#art { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+[data-mode=pointer] #art { touch-action: none; cursor: crosshair; }
+.intro { position: absolute; top: 49%; left: 6.2%; transform: translateY(-50%); max-width: 43%; pointer-events: none; }
+.intro button { pointer-events: auto; }
+.stage:not([data-phase=gallery]) .intro, .stage:not([data-phase=gallery]) .art-caption { display: none; }
+.eyebrow { color: var(--gold); margin: 0; }
+.eyebrow span { display: inline-block; background: var(--gold); width: 22px; height: 1px; margin-right: 11px; vertical-align: 3px; }
+h1 { font: 400 clamp(72px, 8.7vw, 145px)/.76 var(--serif); letter-spacing: -.065em; margin: 29px 0 24px; }
+h1 em { color: #ead3a8; font-weight: 400; letter-spacing: -.078em; display: inline-block; margin-top: .08em; }
+.subtitle { margin: 0 0 9px; font: 400 clamp(19px, 2vw, 29px)/1.4 var(--serif); letter-spacing: .18em; }
+.slogan { margin: 0; color: var(--muted); font-size: 13px; }
+.start-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 11px 18px; margin-top: 30px; }
+.primary { padding: 11px 16px; border: 1px solid #d7b578; background: #e8ca91; color: #182019; }
+.primary:not(:disabled):hover { background: #f7dfae; }
+.primary span { padding-left: 12px; }
+.quiet { color: var(--ink); border: 0; background: transparent; padding: 9px 0; text-decoration: underline; text-decoration-color: #d7b57870; text-underline-offset: 5px; }
+.quiet:hover { color: var(--gold); }
+.art-caption { position: absolute; right: 25px; bottom: 22px; color: #b6b29a; }
+.art-caption span { display: inline-block; vertical-align: 3px; width: 18px; height: 1px; margin-right: 9px; background: #b39c68; }
+.progress { display: flex; align-items: center; border-top: 1px solid var(--line); gap: 28px; }
+.progress ol { list-style: none; display: grid; grid-template-columns: repeat(4, 1fr); flex: 1; margin: 0; padding: 0; }
+.progress li { display: flex; gap: 13px; align-items: center; min-height: 81px; padding: 12px 8px; color: #939e91; border-top: 1px solid transparent; margin-top: -1px; }
+.progress li[aria-current] { border-top-color: var(--gold); color: var(--ink); }
+.progress li > span { font: italic 23px/1 var(--serif); color: #d9ba80; }
+.progress strong, .progress small { display: block; }
+.progress strong { font-weight: 500; }
+.progress small { font-size: 8px; margin-top: 2px; }
+.progress > p { color: var(--muted); font-size: 11px; white-space: nowrap; }
+.camera-view { position: absolute; top: 17px; left: 17px; width: clamp(88px, 14vw, 164px); background: #06100d; border: 1px solid var(--line); }
+.camera-view video { width: 100%; display: block; aspect-ratio: 4/3; object-fit: contain; transform: scaleX(-1); }
+.camera-view span { display: block; color: var(--muted); padding: 4px 7px; font-size: 10px; }
+.live-actions { position: absolute; top: 16px; right: 20px; display: flex; gap: 17px; }
+.guide { position: absolute; bottom: 24px; left: 21px; right: 21px; text-align: center; pointer-events: none; }
+.guide .eyebrow { text-shadow: 0 1px 5px #06100d; }
+.instruction { margin: 5px 0 0; font-size: clamp(13px, 2.4vw, 18px); text-shadow: 0 1px 6px #06100d; }
+.gesture-key { color: #ded2b7; font-size: 11px; margin: 6px 0 0; }
+.pointer-actions { margin-top: 10px; }
+.pointer-actions button { pointer-events: auto; }
+.decorations { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+.decorations button { padding: 5px 10px; border: 1px solid #c8ad7670; color: var(--ink); background: #0b1d16f2; }
+.decorations button:hover { border-color: var(--gold); }
+.notice { position: absolute; left: 6.2%; bottom: 9px; color: #f2d7a5; background: #101c14; max-width: min(88%, 520px); padding: 8px 12px; }
+@media (max-width: 820px) {
+  .exhibit { width: calc(100% - 44px); }
+  .intro { left: 4%; }
+  h1 { font-size: clamp(64px, 11vw, 100px); }
+  .progress { gap: 10px; }
+  .progress > p { display: none; }
+}
+@media (max-width: 600px) {
+  .exhibit { width: calc(100% - 28px); }
+  .masthead { min-height: 55px; grid-template-columns: 1fr auto; }
+  .edition { display: none; }
+  .stage { height: max(670px, calc(100svh - 124px)); }
+  .intro { top: auto; bottom: 20px; left: 15px; right: 15px; max-width: none; transform: none; }
+  h1 { font-size: clamp(52px, 14vw, 74px); margin: 13px 0 10px; }
+  .slogan { font-size: 12px; }
+  .start-actions { margin-top: 15px; }
+  .art-caption { display: none; }
+  .progress li { min-height: 62px; gap: 6px; padding-inline: 3px; }
+  .progress li > span { font-size: 18px; }
+  .progress small { display: none; }
+  .progress strong { font-size: 12px; }
+  .guide { bottom: 17px; left: 10px; right: 10px; }
+  .live-actions { gap: 13px; right: 12px; }
+  .camera-view { top: 12px; left: 10px; }
+  .notice { bottom: 71px; }
+}

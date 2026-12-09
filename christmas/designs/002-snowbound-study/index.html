@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b1019">
+<title>分层圣诞壁纸 · 七日圣诞效果实验</title>
+<style>
+*{box-sizing:border-box}
+html,body,iframe{display:block;width:100%;height:100%;margin:0;border:0}
+body{background:#0b1019;color:#f2f0ea;font:14px/1.45 system-ui,sans-serif;color-scheme:dark}
+nav{position:fixed;top:max(10px,env(safe-area-inset-top));right:max(12px,env(safe-area-inset-right));display:flex;align-items:center;gap:9px;background:#101823d9;border:1px solid #89939f55;border-radius:4px;padding:4px 8px}
+a,select{color:inherit;font:inherit}
+a{text-decoration:none;border-right:1px solid #89939f55;padding-right:8px}
+select{background:#17212c;border:0;padding:4px 2px;cursor:pointer}
+a:focus-visible,select:focus-visible{outline:2px solid #f5d49d}
+</style>
+</head>
+<body>
+<iframe id="wallpaper" title="雪夜书房"></iframe>
+<nav aria-label="壁纸选择"><a href="../../index.html">看板</a><label for="picture">切换画面</label>
+<select id="picture"><option value="study">雪夜书房</option><option value="snowfall-fir">雪落金杉</option></select></nav>
+<script>
+const scenePaths = {study:'study.html','snowfall-fir':'snowfall-fir/index.html'};
+const frame=document.getElementById('wallpaper');
+const picture=document.getElementById('picture');
+const bundle=document.getElementById('wallpaper-pages');
+const pages=bundle ? JSON.parse(bundle.textContent) : null;
+function showPicture() {
+  const key=location.hash.slice(1);
+  picture.value=Object.hasOwn(scenePaths,key) ? key : 'study';
+  if (frame.dataset.picture===picture.value) return;
+  frame.title=picture.selectedOptions[0].textContent;
+  frame.dataset.picture=picture.value;
+  if (pages) frame.srcdoc=pages[picture.value];
+  else frame.src=scenePaths[picture.value];
+}
+picture.addEventListener('change',()=>{location.replace('#'+picture.value);});
+window.addEventListener('hashchange',showPicture);
+showPicture();
+</script>
+</body></html>

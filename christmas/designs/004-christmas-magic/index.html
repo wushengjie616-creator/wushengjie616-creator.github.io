@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#081411">
+  <title>Christmas Magic · 指尖唤醒圣诞</title>
+  <link rel="stylesheet" href="style.css">
+  <script defer src="art.js"></script>
+  <script defer src="hand-input.js"></script>
+  <script defer src="experience.js"></script>
+</head>
+<body>
+  <main class="exhibit">
+    <header class="masthead">
+      <a href="../../index.html" class="brand"><span aria-hidden="true">✧</span> 圣诞画面集</a>
+      <span class="edition">CHRISTMAS <span aria-hidden="true">·</span> INTERACTIVE ART</span>
+      <span class="index">004</span>
+    </header>
+    <section class="stage" aria-labelledby="title" data-phase="gallery">
+      <canvas id="art" aria-hidden="true"></canvas>
+      <div class="intro">
+        <p class="eyebrow"><span></span> LIGHT IN YOUR HANDS</p>
+        <h1 id="title">Christmas<br><em>Magic</em></h1>
+        <p class="subtitle">指尖唤醒圣诞</p>
+        <p class="slogan">从指尖的一束光，到一棵被亲手点亮的圣诞树。</p>
+        <div class="start-actions">
+          <button class="primary" id="camera" type="button">开启手势体验 <span aria-hidden="true">↗</span></button>
+          <button class="quiet" id="pointer" type="button">鼠标／触屏体验</button>
+        </div>
+      </div>
+      <div class="camera-view" id="camera-view" hidden>
+        <video id="video" autoplay playsinline muted aria-label="镜像取景"></video>
+        <span id="hand-count">等待右手</span>
+      </div>
+      <div class="live-actions" id="live-actions" hidden>
+        <button type="button" class="quiet" id="reset">重新绘光</button>
+        <button type="button" class="quiet" id="leave">退出体验</button>
+      </div>
+      <div class="guide" id="guide" hidden>
+        <p class="eyebrow" id="chapter"></p>
+        <p class="instruction" id="instruction" role="status"></p>
+        <p class="gesture-key" id="gesture-key" hidden></p>
+        <div class="pointer-actions" id="pointer-actions" hidden>
+          <button id="advance" type="button" class="primary">让树生长</button>
+          <div class="decorations" id="decorations" hidden>
+            <button type="button" data-decoration="snow">雪花</button>
+            <button type="button" data-decoration="bell">铃铛</button>
+            <button type="button" data-decoration="bow">蝴蝶结</button>
+            <button type="button" data-decoration="gift">礼物盒</button>
+            <button type="button" data-decoration="glow">星光</button>
+          </div>
+        </div>
+      </div>
+      <p id="notice" class="notice" role="status" hidden></p>
+      <div class="art-caption" aria-hidden="true"><span></span> THE GOLDEN FIR</div>
+    </section>
+    <footer class="progress" aria-label="体验进度">
+      <ol id="chapters">
+        <li><span>01</span><div><strong>唤醒</strong><small>AWAKENING</small></div></li>
+        <li><span>02</span><div><strong>绘光</strong><small>LIGHT PAINTING</small></div></li>
+        <li><span>03</span><div><strong>成树</strong><small>FORMATION</small></div></li>
+        <li><span>04</span><div><strong>点亮</strong><small>CHRISTMAS AWAKENING</small></div></li>
+      </ol>
+      <p>手势识别在本机完成</p>
+    </footer>
+  </main>
+</body>
+</html>
